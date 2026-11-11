@@ -330,6 +330,18 @@ h1 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
   padding: 16px;
 }
 .cam-offline a { color: var(--accent); font-weight: 600; }
+.cam-retry {
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 7px 18px;
+  margin-right: 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cam-retry:disabled { opacity: 0.6; cursor: wait; }
 
 /* Fog: a softly blurred cloud reads as haze, consistent on every platform */
 .icon-fog { filter: blur(1.2px) saturate(0.6); opacity: 0.85; }

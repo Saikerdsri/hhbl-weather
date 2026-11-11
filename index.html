@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 <link rel="stylesheet" href="style-lux.css?v=7">
 <script>window.APP_THEME = 'lux';</script>
 </head>
@@ -136,8 +136,12 @@
       <div class="cam-wrap">
         <video id="cam-video" muted playsinline controls preload="none" title="HHBL Bike Center live camera"></video>
         <div id="cam-offline" class="cam-offline hidden">
-          <p>📷 The HHBL camera appears to be offline right now.</p>
-          <p><a href="https://www.hhblbikelane.com/bike-center-cam/" target="_blank" rel="noopener">Try their camera page directly ↗</a></p>
+          <p>📷 The HHBL camera is offline right now (their stream, not this site).</p>
+          <p>It will reconnect automatically as soon as it's back.</p>
+          <p>
+            <button id="cam-retry" class="cam-retry">↻ Check now</button>
+            <a href="https://www.hhblbikelane.com/bike-center-cam/" target="_blank" rel="noopener">their camera page ↗</a>
+          </p>
         </div>
       </div>
       <p class="map-note">The best surface check there is: <strong>shiny or dark-patched tarmac on camera = still wet and slippery</strong>, whatever the forecast says. Stream by <a href="https://www.hhblbikelane.com/bike-center-cam/" target="_blank" rel="noopener">hhblbikelane.com</a> — more camera angles on their site.</p>
@@ -225,7 +229,7 @@
 <script src="lane-data.js?v=2"></script>
 <script src="map.js?v=7"></script>
 <script src="app.js?v=14"></script>
-<script src="cam.js?v=1"></script>
+<script src="cam.js?v=2"></script>
 <script src="donate.js?v=1"></script>
 </body>
 </html>
