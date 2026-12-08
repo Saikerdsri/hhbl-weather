@@ -28,7 +28,7 @@
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 body {
-  font-family: 'Inter', -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'Inter', 'Noto Sans Thai', -apple-system, 'Segoe UI', sans-serif;
   background: var(--bg);
   color: var(--text);
   line-height: 1.5;
@@ -66,6 +66,38 @@ h1 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
   transition: transform 0.3s;
 }
 #refresh-btn:hover { transform: rotate(90deg); }
+
+/* Language switch (EN / ไทย) */
+.lang-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px;
+  background: var(--card);
+}
+.lang-toggle button {
+  background: none;
+  border: none;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  min-width: 40px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.lang-toggle button.active { background: var(--accent); color: #11141a; }
+
+/* Thai script: letter-spacing breaks up vowel and tone marks, and uppercase
+   does nothing — turn both off; give the taller script a little more room. */
+html[lang="th"] * { letter-spacing: normal !important; }
+html[lang="th"] .card-note,
+html[lang="th"] .stat-name,
+html[lang="th"] .score-label { text-transform: none; }
+html[lang="th"] .card-note { font-size: 0.7rem; }
+html[lang="th"] .stat-name { font-size: 0.7rem; }
+html[lang="th"] body { line-height: 1.6; }
 
 /* Loading / error */
 .loading { text-align: center; padding: 80px 0; color: var(--text-soft); }
@@ -327,7 +359,8 @@ html { scroll-behavior: smooth; }
 .compass-n { font-size: 10px; font-weight: 700; fill: var(--text-soft); text-anchor: middle; }
 .compass-pointer { fill: var(--accent); }
 #compass-arrow { transition: transform 0.8s ease; }
-.wind-readout { display: flex; flex-direction: column; line-height: 1.25; }
+.wind-readout { display: flex; flex-direction: column; line-height: 1.25; white-space: nowrap; }
+html[lang="th"] .wind-readout span:first-child { font-size: 0.74rem; }
 .wind-readout span:first-child { font-weight: 800; font-size: 0.85rem; }
 .wind-readout span:last-child { font-size: 0.68rem; color: var(--text-soft); }
 .radar-bar {

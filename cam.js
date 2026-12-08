@@ -108,13 +108,16 @@ const WATCHDOG_MS = 15 * 1000;  // stall detector interval
   if (retryBtn) {
     retryBtn.addEventListener('click', async () => {
       retryBtn.disabled = true;
-      retryBtn.textContent = 'Checking…';
+      retryBtn.textContent = t('cam.checking');
       const up = await streamIsUp();
       retryBtn.disabled = false;
-      retryBtn.textContent = '↻ Check now';
+      retryBtn.textContent = t('cam.check');
       if (up) startPlayback();
-      else retryBtn.textContent = 'Still offline — ↻ try again';
+      else retryBtn.textContent = t('cam.still');
     });
+    const syncRetryLabel = () => { if (!retryBtn.disabled) retryBtn.textContent = t('cam.check'); };
+    syncRetryLabel();
+    document.addEventListener('langchange', syncRetryLabel);
   }
 
   new IntersectionObserver((entries, obs) => {

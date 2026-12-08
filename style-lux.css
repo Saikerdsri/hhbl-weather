@@ -82,7 +82,7 @@ body {
 
 /* ---- Typography ---- */
 h1 {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif;
   font-weight: 700;
   font-size: 1.7rem;
   letter-spacing: 0.01em;
@@ -99,7 +99,7 @@ h1 {
   color: var(--text-soft);
 }
 .card-title {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif;
   font-weight: 600;
   font-size: 1.12rem;
   letter-spacing: 0.01em;
@@ -114,7 +114,7 @@ h1 {
   border-radius: 2px;
 }
 .card-note {
-  font-family: 'Inter', sans-serif;
+  font-family: 'Inter', 'Noto Sans Thai', sans-serif;
   text-transform: uppercase;
   letter-spacing: 0.12em;
   font-size: 0.62rem;
@@ -125,6 +125,8 @@ h1 {
 .bike-icon {
   filter: drop-shadow(0 0 14px rgba(201, 169, 98, 0.45));
 }
+.lang-toggle { background: rgba(201, 169, 98, 0.08); backdrop-filter: blur(8px); }
+.lang-toggle button.active { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: #0b0e13; }
 #refresh-btn {
   background: rgba(201, 169, 98, 0.08);
   border: 1px solid var(--border);
@@ -164,7 +166,7 @@ h1 {
 .verdict.v-poor  { background: linear-gradient(120deg, #431d1d, #5e2727 60%, #6b2e2e); }
 .verdict.v-closed{ background: linear-gradient(120deg, #1a2230, #263447 60%, #2d3d52); }
 .verdict-text h2 {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif;
   font-weight: 700;
   font-size: 1.55rem;
 }
@@ -180,7 +182,7 @@ h1 {
 
 /* ---- Current conditions ---- */
 .current-temp {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif;
   font-size: 3rem;
   font-weight: 700;
 }
@@ -188,12 +190,12 @@ h1 {
 .stat-name { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.62rem; }
 
 /* ---- Air quality ---- */
-.air-value { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; }
+.air-value { font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif; font-weight: 700; }
 .air-tip { background: rgba(11, 14, 19, 0.95); border-color: rgba(201, 169, 98, 0.35); color: var(--gold-bright); }
 
 /* ---- Wind along the loop ---- */
 .lane-wind { background: rgba(255, 255, 255, 0.02); border-color: rgba(201, 169, 98, 0.18); }
-.lw-title { font-family: 'Playfair Display', Georgia, serif; font-size: 0.98rem; letter-spacing: 0.01em; }
+.lw-title { font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif; font-size: 0.98rem; letter-spacing: 0.01em; }
 .lw-toggle button.active { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: #0b0e13; }
 .leaflet-tooltip.lw-tip {
   background: rgba(11, 14, 19, 0.95);
@@ -245,7 +247,7 @@ h1 {
 /* ---- Footer / credit ---- */
 .credit { border-top: 1px solid var(--border); }
 .credit-line strong {
-  font-family: 'Playfair Display', Georgia, serif;
+  font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif;
   font-size: 0.95rem;
   color: var(--gold-bright);
   letter-spacing: 0.02em;
@@ -264,7 +266,7 @@ h1 {
   color: var(--gold-bright);
 }
 .install-btn:hover { background: rgba(201, 169, 98, 0.1); }
-.install-guide h4 { font-family: 'Playfair Display', Georgia, serif; color: var(--gold-bright); }
+.install-guide h4 { font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif; color: var(--gold-bright); }
 
 /* ---- Donation modal ---- */
 .modal-box {
@@ -272,13 +274,13 @@ h1 {
   backdrop-filter: blur(20px);
   border: 1px solid rgba(201, 169, 98, 0.35);
 }
-.modal-box h3 { font-family: 'Playfair Display', Georgia, serif; color: var(--gold-bright); }
+.modal-box h3 { font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif; color: var(--gold-bright); }
 #hatch-btn {
   background: linear-gradient(120deg, var(--gold-bright), var(--gold) 55%, #a8894c);
   color: #14100a;
   box-shadow: 0 4px 18px rgba(201, 169, 98, 0.3);
 }
-#buddy-name { font-family: 'Playfair Display', Georgia, serif; color: var(--gold-bright); }
+#buddy-name { font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif; color: var(--gold-bright); }
 #buddy-canvas { border-color: rgba(201, 169, 98, 0.3); }
 
 /* Tighter cards on phones so the map gets the width */

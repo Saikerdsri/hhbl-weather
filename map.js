@@ -72,8 +72,12 @@ function initMap() {
 
 // ---------- Rain radar animation (RainViewer free API) ----------
 
+let radarControlsBound = false;
+let radarUnavailable = false;
+
 async function initRadar() {
   const label = document.getElementById('radar-time');
+  if (!radarFrames.length) label.textContent = t('radar.loading');
   try {
     const res = await fetch(RAINVIEWER_META);
     const meta = await res.json();
@@ -100,13 +104,19 @@ async function initRadar() {
       }).addTo(map),
     }));
 
+    radarUnavailable = false;
     const slider = document.getElementById('radar-slider');
     slider.max = radarFrames.length - 1;
-    slider.addEventListener('input', () => {
-      setRadarPlaying(false);
-      showRadarFrame(parseInt(slider.value, 10));
-    });
-    document.getElementById('radar-play').addEventListener('click', () => setRadarPlaying(!radarPlaying));
+    // Bind once: this function re-runs every 5 minutes, and a second click
+    // handler would make play/pause toggle twice (i.e. do nothing).
+    if (!radarControlsBound) {
+      radarControlsBound = true;
+      slider.addEventListener('input', () => {
+        setRadarPlaying(false);
+        showRadarFrame(parseInt(slider.value, 10));
+      });
+      document.getElementById('radar-play').addEventListener('click', () => setRadarPlaying(!radarPlaying));
+    }
 
     // Start on the newest observed frame, then animate
     radarIdx = Math.max(0, past.length - 1);
@@ -117,7 +127,8 @@ async function initRadar() {
     setTimeout(() => { destroyRadar(); initRadar(); }, 5 * 60 * 1000);
   } catch (e) {
     console.error('Radar init failed:', e);
-    label.textContent = 'radar unavailable';
+    radarUnavailable = true;
+    label.textContent = t('radar.unavailable');
   }
 }
 
@@ -133,10 +144,10 @@ function showRadarFrame(idx) {
   radarFrames.forEach((f, i) => f.layer.setOpacity(i === radarIdx ? RADAR_OPACITY : 0));
 
   const f = radarFrames[radarIdx];
-  const t = new Date(f.time * 1000).toLocaleTimeString('en-GB', {
+  const time = new Date(f.time * 1000).toLocaleTimeString('en-GB', {
     hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok',
   });
-  document.getElementById('radar-time').textContent = f.isForecast ? `${t} (forecast)` : t;
+  document.getElementById('radar-time').textContent = f.isForecast ? t('radar.forecast', { time }) : time;
   document.getElementById('radar-slider').value = radarIdx;
 }
 
@@ -377,7 +388,8 @@ function laneWindColor(head) {
 }
 
 const SIDE_WORDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-function sideWord(deg) { return SIDE_WORDS[Math.round(((deg % 360) + 360) % 360 / 45) % 8]; }
+function sideKey(deg) { return SIDE_WORDS[Math.round(((deg % 360) + 360) % 360 / 45) % 8]; }
+function sideWord(deg) { return t(`side.${sideKey(deg)}`); }
 
 function pieceWind(p) {
   const rel = (wind.dir - p.heading) * Math.PI / 180; // wind FROM the way you face = headwind
@@ -386,11 +398,11 @@ function pieceWind(p) {
 
 function pieceTip(p, w) {
   const h = Math.round(Math.abs(w.head));
-  let s = w.head > LW_THRESHOLD ? `<b>Headwind</b> ~${h} km/h`
-    : w.head < -LW_THRESHOLD ? `<b>Tailwind</b> ~${h} km/h`
-    : '<b>Crosswind</b> — little push either way';
-  if (w.cross > 8 && Math.abs(w.head) > LW_THRESHOLD) s += ` · side gusts ~${Math.round(w.cross)} km/h`;
-  return `${s}<br><span class="lw-tip-sub">riding ${sideWord(p.heading)}</span>`;
+  let s = w.head > LW_THRESHOLD ? t('lw.head', { v: h })
+    : w.head < -LW_THRESHOLD ? t('lw.tail', { v: h })
+    : t('lw.cross');
+  if (w.cross > 8 && Math.abs(w.head) > LW_THRESHOLD) s += t('lw.side', { v: Math.round(w.cross) });
+  return `${s}<br><span class="lw-tip-sub">${t('lw.riding', { dir: sideWord(p.heading) })}</span>`;
 }
 
 function initLaneWindControls() {
@@ -458,7 +470,7 @@ function laneWindSummary() {
   if (!laneRing) return '';
   const kmh = Math.round(wind.speed);
   if (wind.speed < 4) {
-    return `Barely any wind (${kmh} km/h) — no real headwind anywhere on the loop today.`;
+    return t('lw.calm', { v: kmh });
   }
   const pcs = laneRing.pieces.map((p) => ({ p, w: pieceWind(p) }));
   const cls = pcs.map(({ w }) => (w.head > LW_THRESHOLD ? 1 : w.head < -LW_THRESHOLD ? -1 : 0));
@@ -498,21 +510,19 @@ function laneWindSummary() {
       hx += Math.sin(p.heading * Math.PI / 180) * p.len;
       hy += Math.cos(p.heading * Math.PI / 180) * p.len;
     }
-    const sides = SIDES4.filter((_, s) => bySide[s] > run.len * 0.25);
+    const sides = SIDES4.filter((_, s) => bySide[s] > run.len * 0.25).map((s) => t(`side.${s}`));
     const where = sides.length === 1
-      ? `on the ${sides[0]} side heading ${sideWord(Math.atan2(hx, hy) * 180 / Math.PI)}`
-      : `along the ${sides.join(' and ')} sides`;
-    return { km: (run.len / 1000).toFixed(1), where, kmh: Math.round(Math.abs(run.avg)) };
+      ? t('lw.whereOne', { side: sides[0], heading: sideWord(Math.atan2(hx, hy) * 180 / Math.PI) })
+      : t('lw.whereMany', { sides: sides.join(t('lw.and')) });
+    return { km: (run.len / 1000).toFixed(1), where, v: Math.round(Math.abs(run.avg)) };
   };
 
-  const parts = [`<strong>Headwind on ${Math.round((headLen / total) * 100)}% of the loop</strong> (wind ${kmh} km/h from the ${sideWord(wind.dir)}).`];
+  const parts = [t('lw.share', { pct: Math.round((headLen / total) * 100), v: kmh, dir: sideWord(wind.dir) })];
   if (best[1]) {
-    const d = describe(best[1]);
-    parts.push(`<span class="lw-key lw-key-head"></span>Toughest: ${d.km} km ${d.where}, about ${d.kmh} km/h in your face.`);
+    parts.push(`<span class="lw-key lw-key-head"></span>${t('lw.toughest', describe(best[1]))}`);
   }
   if (best[-1]) {
-    const d = describe(best[-1]);
-    parts.push(`<span class="lw-key lw-key-tail"></span>Easiest: ${d.km} km ${d.where}, ~${d.kmh} km/h at your back.`);
+    parts.push(`<span class="lw-key lw-key-tail"></span>${t('lw.easiest', describe(best[-1]))}`);
   }
   return parts.join(' ');
 }
@@ -527,7 +537,15 @@ function updateMapWind(speed, dirFrom, gusts) {
   wind.gusts = gusts || 0;
   // Compass arrow points where the wind blows TO
   document.getElementById('compass-arrow').setAttribute('transform', `rotate(${(dirFrom + 180) % 360} 30 30)`);
-  document.getElementById('wind-speed-label').textContent = `${Math.round(speed)} km/h`;
+  document.getElementById('wind-speed-label').textContent = `${Math.round(speed)} ${t('u.kmh')}`;
   document.getElementById('wind-dir-label').textContent = `${compassName(dirFrom)} → ${compassName((dirFrom + 180) % 360)}`;
   renderLaneWind();
 }
+
+// Language switch: redraw the map's text (lane tooltips, summary, radar label)
+document.addEventListener('langchange', () => {
+  if (!map) return;
+  updateMapWind(wind.speed, wind.dir, wind.gusts);
+  if (radarUnavailable) document.getElementById('radar-time').textContent = t('radar.unavailable');
+  else showRadarFrame(radarIdx);
+});

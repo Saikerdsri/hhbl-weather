@@ -27,23 +27,22 @@ const AIR_URL =
 
 // Thailand PCD PM2.5 bands (µg/m³, 2023 standard) — the scale and colors Thai
 // riders know from Air4Thai. Penalties reflect that riders breathe hard.
+// Labels and advice live in i18n.js ('pm.<key>', 'pmAdvice.<key>').
 const PM25_BANDS = [
-  { max: 15,       key: 'v-good',    label: 'Very good',                 th: 'ดีมาก',                   color: '#3bccff', penalty: 0,
-    advice: 'Clean air — ride as hard as you like.' },
-  { max: 25,       key: 'good',      label: 'Good',                      th: 'ดี',                      color: '#92d050', penalty: 0,
-    advice: 'Fine for all riding.' },
-  { max: 37.5,     key: 'moderate',  label: 'Moderate',                  th: 'ปานกลาง',                 color: '#ffd23f', penalty: 6,
-    advice: 'OK for most riders. If you\'re sensitive, ease off long hard efforts.' },
-  { max: 75,       key: 'affecting', label: 'Starting to affect health', th: 'เริ่มมีผลกระทบต่อสุขภาพ', color: '#ffa200', penalty: 20,
-    advice: 'Keep it short and easy — hard efforts mean breathing far more of it in.' },
-  { max: Infinity, key: 'unhealthy', label: 'Affects health',            th: 'มีผลกระทบต่อสุขภาพ',      color: '#f04646', penalty: 40,
-    advice: 'Skip outdoor riding today, or keep it very light.' },
+  { max: 15,       key: 'v-good',    color: '#3bccff', penalty: 0 },
+  { max: 25,       key: 'good',      color: '#92d050', penalty: 0 },
+  { max: 37.5,     key: 'moderate',  color: '#ffd23f', penalty: 6 },
+  { max: 75,       key: 'affecting', color: '#ffa200', penalty: 20 },
+  { max: Infinity, key: 'unhealthy', color: '#f04646', penalty: 40 },
 ];
 const PM25_STANDARD = 37.5; // Thai 24-hour standard
 
 function pm25Band(v) {
   return PM25_BANDS.find((b) => v <= b.max);
 }
+function pmLabel(b) { return t(`pm.${b.key}`); }
+// Thai PCD band name, always in Thai — shown under the English label
+function pmLabelTh(b) { return STR.th[`pm.${b.key}`]; }
 
 async function fetchAir() {
   try {
@@ -62,40 +61,40 @@ function alignPm25(air, times) {
   return times.map((t) => (byTime.has(t) ? byTime.get(t) : null));
 }
 
-// WMO weather codes -> description + icons (day / night)
+// WMO weather codes -> icons (day / night). Descriptions: i18n.js 'wmo.<code>'.
 const WMO = {
-  0:  ['Clear sky', '☀️', '🌙'],
-  1:  ['Mainly clear', '🌤️', '🌙'],
-  2:  ['Partly cloudy', '⛅', '☁️'],
-  3:  ['Overcast', '☁️', '☁️'],
+  0:  ['☀️', '🌙'],
+  1:  ['🌤️', '🌙'],
+  2:  ['⛅', '☁️'],
+  3:  ['☁️', '☁️'],
   // Fog emoji look wrong at small sizes (🌫️ = blank gray block on Windows,
   // 🌁 = cluttered cityscape) — show a cloud, softened by the .icon-fog blur
-  45: ['Fog', '☁️', '☁️'],
-  48: ['Depositing rime fog', '☁️', '☁️'],
-  51: ['Light drizzle', '🌦️', '🌧️'],
-  53: ['Drizzle', '🌦️', '🌧️'],
-  55: ['Dense drizzle', '🌧️', '🌧️'],
-  61: ['Slight rain', '🌦️', '🌧️'],
-  63: ['Rain', '🌧️', '🌧️'],
-  65: ['Heavy rain', '🌧️', '🌧️'],
-  66: ['Freezing rain', '🌧️', '🌧️'],
-  67: ['Heavy freezing rain', '🌧️', '🌧️'],
-  71: ['Slight snow', '🌨️', '🌨️'],
-  73: ['Snow', '🌨️', '🌨️'],
-  75: ['Heavy snow', '🌨️', '🌨️'],
-  77: ['Snow grains', '🌨️', '🌨️'],
-  80: ['Rain showers', '🌦️', '🌧️'],
-  81: ['Moderate showers', '🌧️', '🌧️'],
-  82: ['Violent showers', '⛈️', '⛈️'],
-  85: ['Snow showers', '🌨️', '🌨️'],
-  86: ['Heavy snow showers', '🌨️', '🌨️'],
-  95: ['Thunderstorm', '⛈️', '⛈️'],
-  96: ['Thunderstorm + hail', '⛈️', '⛈️'],
-  99: ['Thunderstorm + heavy hail', '⛈️', '⛈️'],
+  45: ['☁️', '☁️'],
+  48: ['☁️', '☁️'],
+  51: ['🌦️', '🌧️'],
+  53: ['🌦️', '🌧️'],
+  55: ['🌧️', '🌧️'],
+  61: ['🌦️', '🌧️'],
+  63: ['🌧️', '🌧️'],
+  65: ['🌧️', '🌧️'],
+  66: ['🌧️', '🌧️'],
+  67: ['🌧️', '🌧️'],
+  71: ['🌨️', '🌨️'],
+  73: ['🌨️', '🌨️'],
+  75: ['🌨️', '🌨️'],
+  77: ['🌨️', '🌨️'],
+  80: ['🌦️', '🌧️'],
+  81: ['🌧️', '🌧️'],
+  82: ['⛈️', '⛈️'],
+  85: ['🌨️', '🌨️'],
+  86: ['🌨️', '🌨️'],
+  95: ['⛈️', '⛈️'],
+  96: ['⛈️', '⛈️'],
+  99: ['⛈️', '⛈️'],
 };
 
-function wmoDesc(code) { return (WMO[code] || ['Unknown', '❓', '❓'])[0]; }
-function wmoIcon(code, isDay) { return (WMO[code] || ['?', '❓', '❓'])[isDay ? 1 : 2]; }
+function wmoDesc(code) { return WMO[code] ? t(`wmo.${code}`) : t('wmo.unknown'); }
+function wmoIcon(code, isDay) { return (WMO[code] || ['❓', '❓'])[isDay ? 0 : 1]; }
 function isFog(code) { return code === 45 || code === 48; }
 
 // ---- Track surface wetness model ----
@@ -209,10 +208,10 @@ function applyRadarCorrection(d, nowIdx, radar) {
 }
 
 const SURFACE_LEVELS = [
-  { max: 0.1, label: 'Dry', icon: '🛣️', penalty: 0 },
-  { max: 0.8, label: 'Damp', icon: '🛣️', penalty: 8 },
-  { max: 3.0, label: 'Wet', icon: '⚠️', penalty: 25 },
-  { max: Infinity, label: 'Soaked', icon: '⚠️', penalty: 40 },
+  { max: 0.1, key: 'dry', icon: '🛣️', penalty: 0 },
+  { max: 0.8, key: 'damp', icon: '🛣️', penalty: 8 },
+  { max: 3.0, key: 'wet', icon: '⚠️', penalty: 25 },
+  { max: Infinity, key: 'soaked', icon: '⚠️', penalty: 40 },
 ];
 
 function surfaceLevel(wetness) {
@@ -275,34 +274,33 @@ function scoreBand(score) {
   return 'poor';
 }
 
-const BAND_LABEL = { great: 'Great', good: 'Good', fair: 'Fair', poor: 'Poor' };
+function bandLabel(band) { return t(`band.${band}`); }
 
 function verdictCopy(band, h) {
-  switch (band) {
-    case 'great': return ['🚴', 'Great time to ride!', 'Conditions at Sky Lane look excellent. Roll out!'];
-    case 'good':  return ['👍', 'Good riding conditions', 'A solid session is on — keep an eye on the sky.'];
-    case 'fair':  return ['🤔', 'Rideable, but watch out', reasonText(h) || 'Conditions are mixed. Short loops recommended.'];
-    default:      return ['⛔', 'Not a good time to ride', reasonText(h) || 'Sit this one out and check the next window.'];
-  }
+  const emoji = { great: '🚴', good: '👍', fair: '🤔', poor: '⛔' }[band];
+  const detail = band === 'fair' || band === 'poor' ? (reasonText(h) || t(`v.${band}.detail`)) : t(`v.${band}.detail`);
+  return [emoji, t(`v.${band}.title`), detail];
 }
 
 function reasonText(h) {
   const reasons = [];
-  if (h.code >= 95) reasons.push('thunderstorms around');
-  else if (h.precipProb >= 60) reasons.push(`${h.precipProb}% chance of rain`);
-  else if (h.precipProb >= 35) reasons.push(`${h.precipProb}% rain chance`);
-  if (h.freshRain) reasons.push('fresh rain on dry tarmac — extra slippery');
-  else if ((h.wetness || 0) > 3) reasons.push('tarmac soaked — very slippery');
-  else if ((h.wetness || 0) > 0.8) reasons.push('tarmac still wet from earlier rain');
-  else if ((h.wetness || 0) > 0.1) reasons.push('tarmac damp in places');
+  if (h.code >= 95) reasons.push(t('r.thunder'));
+  else if (h.precipProb >= 60) reasons.push(t('r.rainHigh', { p: h.precipProb }));
+  else if (h.precipProb >= 35) reasons.push(t('r.rainMid', { p: h.precipProb }));
+  if (h.freshRain) reasons.push(t('r.freshRain'));
+  else if ((h.wetness || 0) > 3) reasons.push(t('r.soaked'));
+  else if ((h.wetness || 0) > 0.8) reasons.push(t('r.wet'));
+  else if ((h.wetness || 0) > 0.1) reasons.push(t('r.damp'));
   if (h.pm25 != null && h.pm25 > 25) {
-    reasons.push(`PM2.5 ${Math.round(h.pm25)} µg/m³ (${pm25Band(h.pm25).label.toLowerCase()})`);
+    const label = pmLabel(pm25Band(h.pm25));
+    reasons.push(t('r.pm', { v: Math.round(h.pm25), label: LANG === 'en' ? label.toLowerCase() : label }));
   }
-  if (h.feels >= 38) reasons.push(`feels like ${Math.round(h.feels)}°C`);
-  if (h.gusts >= 45) reasons.push(`gusts to ${Math.round(h.gusts)} km/h`);
-  else if (h.wind >= 30) reasons.push(`windy (${Math.round(h.wind)} km/h)`);
-  if (h.uv >= 8) reasons.push(`UV ${Math.round(h.uv)}`);
+  if (h.feels >= 38) reasons.push(t('r.feels', { t: Math.round(h.feels) }));
+  if (h.gusts >= 45) reasons.push(t('r.gusts', { g: Math.round(h.gusts) }));
+  else if (h.wind >= 30) reasons.push(t('r.windy', { w: Math.round(h.wind) }));
+  if (h.uv >= 8) reasons.push(t('r.uv', { u: Math.round(h.uv) }));
   if (!reasons.length) return '';
+  if (LANG === 'th') return reasons.join(' · '); // Thai: no capitals or full stops
   const s = reasons.join(', ');
   return s.charAt(0).toUpperCase() + s.slice(1) + '.';
 }
@@ -344,12 +342,12 @@ function fmtHour(iso) {
 }
 
 function fmtDay(iso, todayIso) {
-  if (iso === todayIso) return 'Today';
+  if (iso === todayIso) return t('day.today');
   const d = new Date(iso + 'T00:00:00');
   const tomorrow = new Date(todayIso + 'T00:00:00');
   tomorrow.setDate(tomorrow.getDate() + 1);
-  if (d.getTime() === tomorrow.getTime()) return 'Tomorrow';
-  return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  if (d.getTime() === tomorrow.getTime()) return t('day.tomorrow');
+  return d.toLocaleDateString(dateLocale(), { weekday: 'short', day: 'numeric', month: 'short' });
 }
 
 // ---- Rendering ----
@@ -360,10 +358,10 @@ function renderCurrent(d) {
   document.getElementById('current-icon').classList.toggle('icon-fog', isFog(c.weather_code));
   document.getElementById('current-temp').textContent = `${Math.round(c.temperature_2m)}°C`;
   document.getElementById('current-desc').textContent = wmoDesc(c.weather_code);
-  document.getElementById('current-feels').textContent = `Feels like ${Math.round(c.apparent_temperature)}°C`;
+  document.getElementById('current-feels').textContent = t('cur.feels', { t: Math.round(c.apparent_temperature) });
   document.getElementById('stat-humidity').textContent = `${c.relative_humidity_2m}%`;
-  document.getElementById('stat-wind').textContent = `${Math.round(c.wind_speed_10m)} km/h (gusts ${Math.round(c.wind_gusts_10m)})`;
-  document.getElementById('stat-rain').textContent = c.rain > 0 ? `${c.rain.toFixed(1)} mm` : 'None';
+  document.getElementById('stat-wind').textContent = t('cur.wind', { w: Math.round(c.wind_speed_10m), g: Math.round(c.wind_gusts_10m) });
+  document.getElementById('stat-rain').textContent = c.rain > 0 ? `${c.rain.toFixed(1)} ${t('u.mm')}` : t('cur.noRain');
   document.getElementById('stat-uv').textContent = c.uv_index != null ? c.uv_index.toFixed(1) : '–';
 }
 
@@ -385,14 +383,15 @@ function renderAir(d, nowIdx) {
   stat.classList.remove('hidden');
   document.getElementById('air-dot').style.setProperty('--band', band.color);
   document.getElementById('stat-pm25').textContent = `${nowV.toFixed(1)} µg/m³`;
-  document.getElementById('stat-pm25-band').textContent = `PM2.5 · ${band.label}`;
+  document.getElementById('stat-pm25-band').textContent = t('air.tile', { label: pmLabel(band) });
 
   document.getElementById('air-value').textContent = nowV.toFixed(1);
   const badge = document.getElementById('air-badge');
-  badge.textContent = band.label;
+  badge.textContent = pmLabel(band);
   badge.style.setProperty('--band', band.color);
-  document.getElementById('air-th').textContent = band.th;
-  document.getElementById('air-advice').textContent = band.advice;
+  // The Thai PCD name under the English label; redundant when already in Thai
+  document.getElementById('air-th').textContent = LANG === 'th' ? '' : pmLabelTh(band);
+  document.getElementById('air-advice').textContent = t(`pmAdvice.${band.key}`);
 
   // Next 48 hours: bar height = PM2.5, color = Thai band (redundant with height)
   const hours = [];
@@ -402,8 +401,9 @@ function renderAir(d, nowIdx) {
   const peak = hours.reduce((a, h) => (h.v > a.v ? h : a), hours[0]);
   const yMax = Math.max(45, peak.v * 1.2); // keep the 37.5 standard line in view
   const todayIso = d.hourly.time[nowIdx].slice(0, 10);
-  document.getElementById('air-peak').textContent =
-    `Peak ${Math.round(peak.v)} µg/m³ · ${fmtDay(peak.t.slice(0, 10), todayIso)} ${fmtHour(peak.t)}`;
+  document.getElementById('air-peak').textContent = t('air.peak', {
+    v: Math.round(peak.v), day: fmtDay(peak.t.slice(0, 10), todayIso), hour: fmtHour(peak.t),
+  });
 
   const chart = document.getElementById('air-chart');
   chart.innerHTML = '';
@@ -422,7 +422,7 @@ function renderAir(d, nowIdx) {
     const b = pm25Band(h.v);
     const col = document.createElement('div');
     col.className = 'air-col' + (hr < TRACK_OPEN || hr >= TRACK_CLOSE ? ' air-closed' : '');
-    col.dataset.tip = `${fmtDay(h.t.slice(0, 10), todayIso)} ${fmtHour(h.t)} · ${h.v.toFixed(1)} µg/m³ · ${b.label}`;
+    col.dataset.tip = `${fmtDay(h.t.slice(0, 10), todayIso)} ${fmtHour(h.t)} · ${h.v.toFixed(1)} µg/m³ · ${pmLabel(b)}`;
     const bar = document.createElement('div');
     bar.className = 'air-bar';
     bar.style.height = `${Math.max(2, (h.v / yMax) * 100)}%`;
@@ -433,7 +433,7 @@ function renderAir(d, nowIdx) {
     const tick = document.createElement('span');
     if (hr % 6 === 0) {
       tick.textContent = hr === 0
-        ? new Date(h.t.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short' })
+        ? new Date(h.t.slice(0, 10) + 'T00:00:00').toLocaleDateString(dateLocale(), { weekday: 'short' })
         : String(hr).padStart(2, '0');
     }
     if (hr === 0) tick.className = 'air-tick-day';
@@ -463,22 +463,21 @@ function renderAir(d, nowIdx) {
     plot.querySelectorAll('.air-col.active').forEach((c) => c.classList.remove('active'));
   });
 
-  chart.setAttribute('aria-label',
-    `PM2.5 for the next 48 hours, peaking at ${Math.round(peak.v)} micrograms per cubic metre`);
+  chart.setAttribute('aria-label', t('air.aria', { v: Math.round(peak.v) }));
 
   // Legend: every band, labelled, so color is never the only cue
   document.getElementById('air-legend').innerHTML = PM25_BANDS.map((b, i) => {
     const lo = i === 0 ? 0 : PM25_BANDS[i - 1].max;
     const range = b.max === Infinity ? `>${lo}` : `${lo}–${b.max}`;
-    return `<span><i style="background:${b.color}"></i>${b.label} <em>${range}</em></span>`;
-  }).join('') + `<span><b class="air-std-key"></b>Thai standard <em>${PM25_STANDARD}</em></span>`;
+    return `<span><i style="background:${b.color}"></i>${pmLabel(b)} <em>${range}</em></span>`;
+  }).join('') + `<span><b class="air-std-key"></b>${t('air.standard')} <em>${PM25_STANDARD}</em></span>`;
 }
 
 function renderSurface(d, nowIdx) {
   const wet = d._wetness[nowIdx];
   const level = surfaceLevel(wet);
   document.getElementById('surface-icon').textContent = level.icon;
-  document.getElementById('stat-surface').textContent = level.label;
+  document.getElementById('stat-surface').textContent = t(`surf.${level.key}`);
 
   const detail = document.getElementById('surface-detail');
   const firstBelow = (threshold) => {
@@ -488,21 +487,21 @@ function renderSurface(d, nowIdx) {
     return -1;
   };
   if (wet <= 0.1) {
-    detail.textContent = 'Track surface';
+    detail.textContent = t('surf.label');
   } else if (wet <= 0.8) {
     const dryIdx = firstBelow(0.1);
     detail.textContent = dryIdx > 0
-      ? `Patches drying — dry ~${fmtHour(d.hourly.time[dryIdx])}`
-      : 'Damp patches linger';
+      ? t('surf.drying', { time: fmtHour(d.hourly.time[dryIdx]) })
+      : t('surf.lingering');
   } else {
     const ridableIdx = firstBelow(0.8);
     detail.textContent = ridableIdx > 0
-      ? `Slippery — rideable ~${fmtHour(d.hourly.time[ridableIdx])}`
-      : 'Slippery — wet for a while';
+      ? t('surf.rideable', { time: fmtHour(d.hourly.time[ridableIdx]) })
+      : t('surf.wetLong');
   }
   if (d._radarRain && wet > 0.1) {
-    const kind = d._radarRain.heavyFrames ? 'rain' : 'light rain';
-    detail.textContent += ` · radar saw ${kind} ${d._radarRain.lastRainAgoMin} min ago`;
+    const kind = d._radarRain.heavyFrames ? t('surf.radarRain') : t('surf.radarLight');
+    detail.textContent += t('surf.radar', { kind, min: d._radarRain.lastRainAgoMin });
   }
 }
 
@@ -525,9 +524,10 @@ function renderVerdict(d, nowIdx) {
   if (hour < TRACK_OPEN || hour >= TRACK_CLOSE) {
     el.className = 'verdict v-closed';
     document.getElementById('verdict-emoji').textContent = '🌙';
-    document.getElementById('verdict-title').textContent = 'Track is closed right now';
-    document.getElementById('verdict-detail').textContent =
-      `Sky Lane opens ${String(TRACK_OPEN).padStart(2, '0')}:00–${TRACK_CLOSE}:00. Check the ride windows below for your next session.`;
+    document.getElementById('verdict-title').textContent = t('v.closed.title');
+    document.getElementById('verdict-detail').textContent = t('v.closed.detail', {
+      open: `${String(TRACK_OPEN).padStart(2, '0')}:00`, close: `${TRACK_CLOSE}:00`,
+    });
   } else {
     const [emoji, title, detail] = verdictCopy(band, h);
     el.className = `verdict v-${band}`;
@@ -550,10 +550,10 @@ function renderHourly(d, nowIdx) {
     const cell = document.createElement('div');
     cell.className = `hour-cell h-${band}${open ? '' : ' h-closed'}`;
     cell.title = open
-      ? `${BAND_LABEL[band]} · feels ${Math.round(h.feels)}°C · wind ${Math.round(h.wind)} km/h`
-      : 'Track closed';
+      ? t('h.title', { band: bandLabel(band), t: Math.round(h.feels), w: Math.round(h.wind) })
+      : t('h.closed');
     cell.innerHTML = `
-      <div class="hour-time">${i === nowIdx ? 'Now' : fmtHour(h.time)}</div>
+      <div class="hour-time">${i === nowIdx ? t('h.now') : fmtHour(h.time)}</div>
       <div class="hour-icon${isFog(h.code) ? ' icon-fog' : ''}">${wmoIcon(h.code, h.isDay)}</div>
       <div class="hour-temp">${Math.round(h.temp)}°</div>
       <div class="hour-rain">${h.precipProb > 0 ? h.precipProb + '%' : '&nbsp;'}</div>`;
@@ -605,27 +605,30 @@ function renderRideWindows(d, nowIdx) {
       const first = best.slots[0];
       const last = best.slots[best.slots.length - 1];
       const band = scoreBand(best.avg);
-      const why = reasonText(best.slots[0]) || `Avg feels-like ${Math.round(best.slots.reduce((s, x) => s + x.feels, 0) / best.slots.length)}°C, low rain risk.`;
+      const why = reasonText(best.slots[0]) ||
+        t('win.avg', { t: Math.round(best.slots.reduce((s, x) => s + x.feels, 0) / best.slots.length) });
       row.innerHTML = `
         <span class="w-day">${fmtDay(date, todayIso)}</span>
         <span class="w-time">${String(first.hr).padStart(2, '0')}:00–${String(last.hr + 1).padStart(2, '0')}:00</span>
         <span class="w-why">${why}</span>
-        <span class="window-badge b-${band}">${BAND_LABEL[band]}</span>`;
+        <span class="window-badge b-${band}">${bandLabel(band)}</span>`;
     } else {
       // No good window — show the least-bad hour
       const bestSlot = slots.reduce((a, b) => (b.score > a.score ? b : a), slots[0]);
+      const rt = reasonText(bestSlot);
+      const why = rt ? (LANG === 'en' ? lowerFirst(rt) : rt) : t('win.roughNone');
       row.innerHTML = `
         <span class="w-day">${fmtDay(date, todayIso)}</span>
         <span class="w-time">${String(bestSlot.hr).padStart(2, '0')}:00</span>
-        <span class="w-why">Rough day — ${lowerFirst(reasonText(bestSlot)) || 'poor conditions all day.'} Best of a bad lot.</span>
-        <span class="window-badge b-${scoreBand(bestSlot.score)}">${BAND_LABEL[scoreBand(bestSlot.score)]}</span>`;
+        <span class="w-why">${t('win.rough', { why })}</span>
+        <span class="window-badge b-${scoreBand(bestSlot.score)}">${bandLabel(scoreBand(bestSlot.score))}</span>`;
     }
     container.appendChild(row);
     shown++;
   }
 
   if (!shown) {
-    container.innerHTML = '<p class="no-window">No forecast slots available.</p>';
+    container.innerHTML = `<p class="no-window">${t('win.none')}</p>`;
   }
 }
 
@@ -644,11 +647,30 @@ function renderDaily(d) {
       <span class="day-name">${fmtDay(d.daily.time[i], todayIso)}</span>
       <span class="day-icon${isFog(code) ? ' icon-fog' : ''}">${wmoIcon(code, 1)}</span>
       <span class="day-desc">${wmoDesc(code)}</span>
-      <span class="day-rain">💧 ${d.daily.precipitation_probability_max[i] ?? 0}% · ${(d.daily.precipitation_sum[i] ?? 0).toFixed(1)} mm</span>
+      <span class="day-rain">💧 ${d.daily.precipitation_probability_max[i] ?? 0}% · ${(d.daily.precipitation_sum[i] ?? 0).toFixed(1)} ${t('u.mm')}</span>
       <span class="day-temps">${Math.round(d.daily.temperature_2m_max[i])}° <span class="t-min">${Math.round(d.daily.temperature_2m_min[i])}°</span></span>`;
     container.appendChild(row);
   }
 }
+
+// Last successful load, kept so a language switch can re-render without refetching
+let lastLoad = null;
+
+function renderAll() {
+  if (!lastLoad) return;
+  const { data, nowIdx, at } = lastLoad;
+  renderCurrent(data);
+  renderSurface(data, nowIdx);
+  renderAir(data, nowIdx);
+  renderVerdict(data, nowIdx);
+  renderHourly(data, nowIdx);
+  renderRideWindows(data, nowIdx);
+  renderDaily(data);
+  document.getElementById('last-updated').textContent =
+    t('status.updated', { time: at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) });
+}
+
+document.addEventListener('langchange', renderAll);
 
 async function loadWeather() {
   const loading = document.getElementById('loading');
@@ -673,16 +695,8 @@ async function loadWeather() {
     data._air = air;
     data._pm25 = alignPm25(air, data.hourly.time);
 
-    renderCurrent(data);
-    renderSurface(data, nowIdx);
-    renderAir(data, nowIdx);
-    renderVerdict(data, nowIdx);
-    renderHourly(data, nowIdx);
-    renderRideWindows(data, nowIdx);
-    renderDaily(data);
-
-    document.getElementById('last-updated').textContent =
-      'Updated ' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    lastLoad = { data, nowIdx, at: new Date() };
+    renderAll();
 
     loading.classList.add('hidden');
     content.classList.remove('hidden');
