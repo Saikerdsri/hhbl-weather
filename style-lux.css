@@ -191,6 +191,19 @@ h1 {
 .air-value { font-family: 'Playfair Display', Georgia, serif; font-weight: 700; }
 .air-tip { background: rgba(11, 14, 19, 0.95); border-color: rgba(201, 169, 98, 0.35); color: var(--gold-bright); }
 
+/* ---- Wind along the loop ---- */
+.lane-wind { background: rgba(255, 255, 255, 0.02); border-color: rgba(201, 169, 98, 0.18); }
+.lw-title { font-family: 'Playfair Display', Georgia, serif; font-size: 0.98rem; letter-spacing: 0.01em; }
+.lw-toggle button.active { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: #0b0e13; }
+.leaflet-tooltip.lw-tip {
+  background: rgba(11, 14, 19, 0.95);
+  border: 1px solid rgba(201, 169, 98, 0.35);
+  color: var(--text);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+}
+.leaflet-tooltip.lw-tip::before { border-top-color: rgba(201, 169, 98, 0.35); }
+.lw-tip b { color: var(--gold-bright); }
+
 /* ---- Ride windows ---- */
 .window-row {
   background: rgba(255, 255, 255, 0.02);

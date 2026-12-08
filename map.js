@@ -12,6 +12,10 @@ let radarFrames = [];   // { time, layer, isForecast }
 let radarIdx = 0;
 let radarPlaying = true;
 let radarTimer = null;
+let laneLayers = [];    // { cat, base, layer } for every drawn lane polyline
+let laneRing = null;    // main loop as an ordered counter-clockwise ring of [lat, lon]
+let laneWindGroup = null;
+let laneMode = localStorage.getItem('hhbl-lane-mode') === 'routes' ? 'routes' : 'wind';
 
 // ---------- Map + lane ----------
 
@@ -51,9 +55,12 @@ function initMap() {
     const order = ['misc', 'other_named', 'kids', 'bridge', 'purple', 'blue'];
     for (const cat of order) {
       for (const coords of (LANE_DATA[cat] || [])) {
-        L.polyline(coords, laneStyle(cat)).addTo(map);
+        const style = laneStyle(cat);
+        laneLayers.push({ cat, base: style, layer: L.polyline(coords, style).addTo(map) });
       }
     }
+    laneRing = buildLaneRing(LANE_DATA.blue || []);
+    initLaneWindControls();
   }
 
   L.marker(MAP_CENTER, { opacity: 0 }).addTo(map)
@@ -246,6 +253,270 @@ function respawn(p, w, h) {
   p.hist = [];
 }
 
+// ---------- Headwind / tailwind along the loop ----------
+// Sky Lane is one-way and ridden counter-clockwise. The main (blue) loop is
+// chained into one ordered ring, cut into ~100 m pieces, and each piece is
+// coloured by the wind component along the rider's heading.
+
+const LW_TAIL = [46, 196, 166];   // #2ec4a6  (CVD-checked against the head pole)
+const LW_MID  = [100, 108, 120];  // #646c78  neutral: crosswind / calm
+const LW_HEAD = [255, 122, 69];   // #ff7a45
+const LW_FULL_KMH = 15;           // along-track wind at which the colour saturates
+const LW_STEP_M = 100;
+const LW_THRESHOLD = 3;           // km/h along-track before we call it head/tail
+
+function ptKey(p) { return p[0].toFixed(5) + ',' + p[1].toFixed(5); }
+
+function distM(a, b) {
+  const toR = Math.PI / 180;
+  const x = (b[1] - a[1]) * toR * Math.cos((a[0] + b[0]) / 2 * toR);
+  const y = (b[0] - a[0]) * toR;
+  return Math.hypot(x, y) * 6371000;
+}
+
+function bearingDeg(a, b) {
+  const x = (b[1] - a[1]) * Math.cos((a[0] + b[0]) / 2 * Math.PI / 180);
+  const y = b[0] - a[0];
+  return (Math.atan2(x, y) * 180 / Math.PI + 360) % 360;
+}
+
+function pathLen(pts) {
+  let s = 0;
+  for (let i = 1; i < pts.length; i++) s += distM(pts[i - 1], pts[i]);
+  return s;
+}
+
+// OSM splits the loop into many ways (plus a few spurs around the start area).
+// Take the longest way — certainly on the loop — and close it with the shortest
+// path between its ends (Dijkstra over way endpoints), which skips the spurs.
+function buildLaneRing(ways) {
+  if (!ways.length) return null;
+  let startIdx = 0;
+  ways.forEach((w, i) => { if (pathLen(w) > pathLen(ways[startIdx])) startIdx = i; });
+  const first = ways[startIdx];
+  const src = ptKey(first[first.length - 1]);
+  const dst = ptKey(first[0]);
+
+  const edges = {};
+  ways.forEach((w, i) => {
+    if (i === startIdx) return;
+    const a = ptKey(w[0]), b = ptKey(w[w.length - 1]), len = pathLen(w);
+    (edges[a] = edges[a] || []).push({ to: b, way: i, rev: false, len });
+    (edges[b] = edges[b] || []).push({ to: a, way: i, rev: true, len });
+  });
+  const dist = { [src]: 0 }, prev = {}, done = new Set();
+  for (;;) {
+    let u = null;
+    for (const k in dist) if (!done.has(k) && (u === null || dist[k] < dist[u])) u = k;
+    if (u === null || u === dst) break;
+    done.add(u);
+    for (const e of edges[u] || []) {
+      const nd = dist[u] + e.len;
+      if (dist[e.to] === undefined || nd < dist[e.to]) { dist[e.to] = nd; prev[e.to] = { from: u, e }; }
+    }
+  }
+  if (dist[dst] === undefined) return null;
+
+  const path = [];
+  for (let k = dst; k !== src; k = prev[k].from) path.unshift(prev[k].e);
+  let ring = first.slice();
+  for (const e of path) {
+    const pts = e.rev ? ways[e.way].slice().reverse() : ways[e.way];
+    ring = ring.concat(pts.slice(1));
+  }
+  ring.pop(); // the last point repeats the first
+
+  // Shoelace with x = lon, y = lat: positive area = counter-clockwise
+  let area = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length];
+    area += a[1] * b[0] - b[1] * a[0];
+  }
+  if (area < 0) ring.reverse();
+
+  return { pieces: splitRing(ring, LW_STEP_M) };
+}
+
+// Cut the closed ring into ~step-metre pieces that keep the real geometry.
+function splitRing(ring, step) {
+  const pieces = [];
+  let cur = [ring[0]], acc = 0;
+  for (let i = 0; i < ring.length; i++) {
+    let a = ring[i];
+    const b = ring[(i + 1) % ring.length];
+    let seg = distM(a, b);
+    while (seg > 0 && acc + seg >= step) {
+      const t = (step - acc) / seg;
+      const c = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      cur.push(c);
+      pieces.push(cur);
+      cur = [c];
+      a = c;
+      seg = distM(a, b);
+      acc = 0;
+    }
+    cur.push(b);
+    acc += seg;
+  }
+  if (cur.length > 1) pieces.push(cur);
+  return pieces.map((pts) => ({
+    pts,
+    len: pathLen(pts),
+    heading: bearingDeg(pts[0], pts[pts.length - 1]),
+    mid: pts[Math.floor(pts.length / 2)],
+  }));
+}
+
+function mixRgb(a, b, t) {
+  return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
+}
+
+function laneWindColor(head) {
+  const t = Math.max(-1, Math.min(1, head / LW_FULL_KMH));
+  return t >= 0 ? mixRgb(LW_MID, LW_HEAD, t) : mixRgb(LW_MID, LW_TAIL, -t);
+}
+
+const SIDE_WORDS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+function sideWord(deg) { return SIDE_WORDS[Math.round(((deg % 360) + 360) % 360 / 45) % 8]; }
+
+function pieceWind(p) {
+  const rel = (wind.dir - p.heading) * Math.PI / 180; // wind FROM the way you face = headwind
+  return { head: wind.speed * Math.cos(rel), cross: Math.abs(wind.speed * Math.sin(rel)) };
+}
+
+function pieceTip(p, w) {
+  const h = Math.round(Math.abs(w.head));
+  let s = w.head > LW_THRESHOLD ? `<b>Headwind</b> ~${h} km/h`
+    : w.head < -LW_THRESHOLD ? `<b>Tailwind</b> ~${h} km/h`
+    : '<b>Crosswind</b> — little push either way';
+  if (w.cross > 8 && Math.abs(w.head) > LW_THRESHOLD) s += ` · side gusts ~${Math.round(w.cross)} km/h`;
+  return `${s}<br><span class="lw-tip-sub">riding ${sideWord(p.heading)}</span>`;
+}
+
+function initLaneWindControls() {
+  const panel = document.getElementById('lane-wind');
+  if (!panel || !laneRing) return;
+  panel.classList.remove('hidden');
+  panel.querySelectorAll('[data-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      laneMode = btn.dataset.mode;
+      localStorage.setItem('hhbl-lane-mode', laneMode);
+      renderLaneWind();
+    });
+  });
+}
+
+function renderLaneWind() {
+  if (!map || !laneRing) return;
+  if (laneWindGroup) { map.removeLayer(laneWindGroup); laneWindGroup = null; }
+  const windMode = laneMode === 'wind';
+
+  // In wind view the blue loop is replaced by the coloured one; other routes fade back.
+  for (const l of laneLayers) {
+    if (l.cat === 'blue') l.layer.setStyle(windMode ? { opacity: 0 } : l.base);
+    else l.layer.setStyle(windMode ? { opacity: l.base.opacity * 0.3 } : l.base);
+  }
+  document.querySelectorAll('#lane-wind [data-mode]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.mode === laneMode);
+    b.setAttribute('aria-pressed', b.dataset.mode === laneMode);
+  });
+  document.getElementById('lw-scale').classList.toggle('hidden', !windMode);
+  document.getElementById('legend-blue').classList.toggle('hidden', windMode);
+  const summary = document.getElementById('lw-summary');
+  summary.innerHTML = laneWindSummary();
+  if (!windMode) return;
+
+  const group = L.layerGroup();
+  const all = [laneRing.pieces[0].pts[0]];
+  for (const p of laneRing.pieces) all.push(...p.pts.slice(1));
+  L.polyline(all, { color: '#0b0e13', weight: 9, opacity: 0.85, interactive: false }).addTo(group);
+
+  laneRing.pieces.forEach((p, i) => {
+    const w = pieceWind(p);
+    L.polyline(p.pts, { color: laneWindColor(w.head), weight: 5, opacity: 1, interactive: false }).addTo(group);
+    // Wide invisible line = comfortable hover / tap target
+    L.polyline(p.pts, { color: '#000', weight: 18, opacity: 0 })
+      .bindTooltip(pieceTip(p, w), { sticky: true, className: 'lw-tip', direction: 'top', offset: [0, -8] })
+      .addTo(group);
+    // Riding-direction chevrons every ~1.5 km
+    if (i % 15 === 7) {
+      L.marker(p.mid, {
+        interactive: false,
+        keyboard: false,
+        icon: L.divIcon({
+          className: 'lw-chevron',
+          iconSize: [16, 16],
+          html: `<svg viewBox="0 0 16 16" style="transform:rotate(${p.heading}deg)"><path d="M3 11 L8 4 L13 11" /></svg>`,
+        }),
+      }).addTo(group);
+    }
+  });
+  laneWindGroup = group.addTo(map);
+}
+
+function laneWindSummary() {
+  if (!laneRing) return '';
+  const kmh = Math.round(wind.speed);
+  if (wind.speed < 4) {
+    return `Barely any wind (${kmh} km/h) — no real headwind anywhere on the loop today.`;
+  }
+  const pcs = laneRing.pieces.map((p) => ({ p, w: pieceWind(p) }));
+  const cls = pcs.map(({ w }) => (w.head > LW_THRESHOLD ? 1 : w.head < -LW_THRESHOLD ? -1 : 0));
+  const total = pcs.reduce((s, x) => s + x.p.len, 0);
+  const headLen = pcs.reduce((s, x, i) => s + (cls[i] === 1 ? x.p.len : 0), 0);
+
+  // Longest contiguous run of each class (the ring wraps around)
+  const n = pcs.length;
+  let start = cls.findIndex((c, i) => c !== cls[(i - 1 + n) % n]);
+  if (start < 0) start = 0;
+  const best = { 1: null, [-1]: null };
+  for (let k = 0; k < n;) {
+    const c = cls[(start + k) % n];
+    let len = 0, headSum = 0, j = k;
+    const idx = [];
+    while (j < n && cls[(start + j) % n] === c) {
+      const x = pcs[(start + j) % n];
+      len += x.p.len; headSum += x.w.head * x.p.len; idx.push((start + j) % n); j++;
+    }
+    if (c !== 0 && (!best[c] || len > best[c].len)) best[c] = { len, avg: headSum / len, idx };
+    k = j;
+  }
+
+  // Which side(s) of the loop a run covers, e.g. "on the west side heading south"
+  // or "along the south and east sides" when it wraps a corner.
+  const SIDES4 = ['north', 'east', 'south', 'west'];
+  // Riding counter-clockwise, the outside of the loop is on your right — so a
+  // stretch heading west is the north side, heading south the west side, etc.
+  // (This names the slanted south-east leg "east" rather than splitting it.)
+  const loopSide = (heading) => Math.round(((heading + 90) % 360) / 90) % 4;
+  const describe = (run) => {
+    const bySide = [0, 0, 0, 0];
+    let hx = 0, hy = 0;
+    for (const i of run.idx) {
+      const p = pcs[i].p;
+      bySide[loopSide(p.heading)] += p.len;
+      hx += Math.sin(p.heading * Math.PI / 180) * p.len;
+      hy += Math.cos(p.heading * Math.PI / 180) * p.len;
+    }
+    const sides = SIDES4.filter((_, s) => bySide[s] > run.len * 0.25);
+    const where = sides.length === 1
+      ? `on the ${sides[0]} side heading ${sideWord(Math.atan2(hx, hy) * 180 / Math.PI)}`
+      : `along the ${sides.join(' and ')} sides`;
+    return { km: (run.len / 1000).toFixed(1), where, kmh: Math.round(Math.abs(run.avg)) };
+  };
+
+  const parts = [`<strong>Headwind on ${Math.round((headLen / total) * 100)}% of the loop</strong> (wind ${kmh} km/h from the ${sideWord(wind.dir)}).`];
+  if (best[1]) {
+    const d = describe(best[1]);
+    parts.push(`<span class="lw-key lw-key-head"></span>Toughest: ${d.km} km ${d.where}, about ${d.kmh} km/h in your face.`);
+  }
+  if (best[-1]) {
+    const d = describe(best[-1]);
+    parts.push(`<span class="lw-key lw-key-tail"></span>Easiest: ${d.km} km ${d.where}, ~${d.kmh} km/h at your back.`);
+  }
+  return parts.join(' ');
+}
+
 const COMPASS_PTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 function compassName(deg) { return COMPASS_PTS[Math.round(deg / 22.5) % 16]; }
 
@@ -258,4 +529,5 @@ function updateMapWind(speed, dirFrom, gusts) {
   document.getElementById('compass-arrow').setAttribute('transform', `rotate(${(dirFrom + 180) % 360} 30 30)`);
   document.getElementById('wind-speed-label').textContent = `${Math.round(speed)} km/h`;
   document.getElementById('wind-dir-label').textContent = `${compassName(dirFrom)} → ${compassName((dirFrom + 180) % 360)}`;
+  renderLaneWind();
 }

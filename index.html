@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=21">
-<link rel="stylesheet" href="style-lux.css?v=9">
+<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style-lux.css?v=10">
 <script>window.APP_THEME = 'lux';</script>
 </head>
 <body>
@@ -141,8 +141,19 @@
           <span id="radar-time" class="radar-time">radar…</span>
         </div>
       </div>
+      <div class="lane-wind hidden" id="lane-wind">
+        <div class="lw-head">
+          <span class="lw-title">Wind along the loop <span class="lw-sub">one-way, counter-clockwise</span></span>
+          <div class="lw-toggle" role="group" aria-label="Lane colours">
+            <button type="button" data-mode="wind">Wind</button>
+            <button type="button" data-mode="routes">Routes</button>
+          </div>
+        </div>
+        <div class="lw-scale" id="lw-scale"><span>Tailwind</span><i class="lw-bar"></i><span>Headwind</span><em>tap the lane for details · arrows show riding direction</em></div>
+        <p class="lw-summary" id="lw-summary"></p>
+      </div>
       <div class="map-legend">
-        <span><i class="line line-blue"></i>Sky Lane 23.5 km</span>
+        <span id="legend-blue"><i class="line line-blue"></i>Sky Lane 23.5 km</span>
         <span><i class="line line-purple"></i>Purple loop</span>
         <span><i class="line line-kids"></i>Kids track</span>
         <span><i class="line line-bridge"></i>Sky Bridge</span>
@@ -248,7 +259,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
 <script src="lane-data.js?v=2"></script>
-<script src="map.js?v=7"></script>
+<script src="map.js?v=8"></script>
 <script src="app.js?v=20"></script>
 <script src="cam.js?v=2"></script>
 <script src="donate.js?v=1"></script>
