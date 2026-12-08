@@ -794,6 +794,7 @@ html[lang="th"] .wind-readout span:first-child { font-size: 0.74rem; }
 .footer { color: var(--text-soft); font-size: 0.75rem; text-align: center; margin-top: 8px; }
 .footer a { color: var(--accent); }
 .footer p + p { margin-top: 4px; }
+.foot-privacy { margin-top: 8px; font-size: 0.7rem; opacity: 0.85; }
 .credit {
   margin-top: 18px;
   padding-top: 14px;
