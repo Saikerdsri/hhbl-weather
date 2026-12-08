@@ -166,6 +166,10 @@ h1 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
   font-weight: 700;
   font-size: 0.85rem;
 }
+.stat-air { color: inherit; text-decoration: none; border-radius: 8px; }
+.stat-air:hover .stat-name { color: var(--accent); }
+.stat-air .stat-icon { width: 1.3rem; display: inline-flex; justify-content: center; }
+.air-dot,
 .air-badge::before {
   content: '';
   width: 11px; height: 11px;
@@ -173,6 +177,9 @@ h1 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
   background: var(--band, #888);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--band, #888) 25%, transparent);
 }
+.air-dot { display: inline-block; flex-shrink: 0; }
+html { scroll-behavior: smooth; }
+#air-card { scroll-margin-top: 12px; }
 .air-th { margin-left: 8px; color: var(--text-soft); font-size: 0.8rem; }
 .air-advice { color: var(--text-soft); font-size: 0.85rem; margin-top: 4px; }
 .air-chart-head {

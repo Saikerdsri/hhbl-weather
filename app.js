@@ -369,15 +369,24 @@ function renderCurrent(d) {
 
 function renderAir(d, nowIdx) {
   const card = document.getElementById('air-card');
+  const stat = document.getElementById('stat-air');
   const air = d._air;
   if (!air || !air.current || air.current.pm2_5 == null || !d._pm25) {
     card.classList.add('hidden');
+    stat.classList.add('hidden');
     return;
   }
   card.classList.remove('hidden');
 
   const nowV = air.current.pm2_5;
   const band = pm25Band(nowV);
+
+  // Compact tile in "Right now at the track"
+  stat.classList.remove('hidden');
+  document.getElementById('air-dot').style.setProperty('--band', band.color);
+  document.getElementById('stat-pm25').textContent = `${nowV.toFixed(1)} µg/m³`;
+  document.getElementById('stat-pm25-band').textContent = `PM2.5 · ${band.label}`;
+
   document.getElementById('air-value').textContent = nowV.toFixed(1);
   const badge = document.getElementById('air-badge');
   badge.textContent = band.label;
