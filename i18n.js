@@ -123,6 +123,18 @@ const STR = {
     'lw.whereMany': 'along the {sides} sides',
     'lw.and': ' and ',
 
+    // share image
+    'share.place': 'Happy & Healthy Bike Lane · Suvarnabhumi, Bangkok',
+    'share.scoreLabel': 'RIDE SCORE',
+    'share.wind': 'Wind', 'share.uv': 'UV index', 'share.surface': 'Track surface',
+    'share.window': 'Best ride window: {day} {time} · {band}',
+    'share.live': 'Live radar, wind & hourly ride scores',
+    'share.text': 'HHBL Sky Lane: {title} (ride score {score}/100). Live conditions: {url}',
+    'share.making': 'Making the image…',
+    'share.failed': "Couldn't share — try Save image instead.",
+    'share.copied': 'Image copied — paste it into LINE or any chat.',
+    'share.copyFailed': "Couldn't copy — try Save image instead.",
+
     // sunrise / sunset
     'sun.rise': 'Sunrise', 'sun.set': 'Sunset',
     'sun.riseShort': 'Sunrise', 'sun.setShort': 'Sunset',
@@ -331,6 +343,26 @@ const STR = {
     'lw.whereMany': 'ช่วงฝั่ง{sides}',
     'lw.and': 'และฝั่ง',
 
+    // share image — static (index.html)
+    'share.btn': '📤 แชร์สภาพสนามวันนี้',
+    'share.title': 'แชร์สภาพสนามวันนี้',
+    'share.sub': 'ส่งให้กลุ่มปั่นจักรยานทาง LINE, Facebook หรือที่อื่นๆ',
+    'share.alt': 'ผลประเมินการปั่นวันนี้ที่สกายเลน HHBL',
+    'share.go': '📤 แชร์…',
+    'share.save': '⬇ บันทึกรูป',
+    'share.copy': '⧉ คัดลอกรูป',
+    // share image — generated
+    'share.place': 'Happy & Healthy Bike Lane · สุวรรณภูมิ กรุงเทพฯ',
+    'share.scoreLabel': 'คะแนนการปั่น',
+    'share.wind': 'ลม', 'share.uv': 'ดัชนี UV', 'share.surface': 'ผิวทาง',
+    'share.window': 'ช่วงปั่นที่ดีที่สุด: {day} {time} · {band}',
+    'share.live': 'เรดาร์สด ลม และคะแนนการปั่นรายชั่วโมง',
+    'share.text': 'สกายเลน HHBL: {title} (คะแนนการปั่น {score}/100) ดูสภาพสด: {url}',
+    'share.making': 'กำลังสร้างรูป…',
+    'share.failed': 'แชร์ไม่สำเร็จ — ลองกดบันทึกรูปแทน',
+    'share.copied': 'คัดลอกรูปแล้ว — วางใน LINE หรือแชทใดก็ได้',
+    'share.copyFailed': 'คัดลอกไม่สำเร็จ — ลองกดบันทึกรูปแทน',
+
     'sun.rise': 'พระอาทิตย์ขึ้น', 'sun.set': 'พระอาทิตย์ตก',
     'sun.riseShort': 'อาทิตย์ขึ้น', 'sun.setShort': 'อาทิตย์ตก',
     'sun.in': '{what} · อีก {dur}',
@@ -399,6 +431,7 @@ function applyStaticI18n() {
   swap('data-i18n', (el) => el.innerHTML, (el, v) => { el.innerHTML = v; });
   swap('data-i18n-title', (el) => el.getAttribute('title') || '', (el, v) => el.setAttribute('title', v));
   swap('data-i18n-aria', (el) => el.getAttribute('aria-label') || '', (el, v) => el.setAttribute('aria-label', v));
+  swap('data-i18n-alt', (el) => el.getAttribute('alt') || '', (el, v) => el.setAttribute('alt', v));
   document.querySelectorAll('.lang-toggle [data-lang]').forEach((b) => {
     const on = b.dataset.lang === LANG;
     b.classList.toggle('active', on);

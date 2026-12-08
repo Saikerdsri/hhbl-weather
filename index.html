@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=26">
-<link rel="stylesheet" href="style-lux.css?v=12">
+<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style-lux.css?v=13">
 <script>window.APP_THEME = 'lux';</script>
 </head>
 <body>
@@ -62,6 +62,7 @@
       <div class="verdict-text">
         <h2 id="verdict-title"></h2>
         <p id="verdict-detail"></p>
+        <button type="button" id="share-btn" class="share-btn" data-i18n="share.btn">📤 Share today's verdict</button>
       </div>
       <div class="verdict-score">
         <div class="score-ring" id="score-ring">
@@ -252,6 +253,22 @@
   </div>
 </div>
 
+<!-- Share verdict modal (share.js) -->
+<div id="share-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="share-title">
+  <div class="modal-box share-box">
+    <button class="modal-close" id="share-close" title="Close" data-i18n-title="modal.close">✕</button>
+    <h3 id="share-title" data-i18n="share.title">Share today's verdict</h3>
+    <p class="modal-sub" data-i18n="share.sub">Send it to your riding group on LINE, Facebook or anywhere else.</p>
+    <img id="share-preview" class="share-preview" alt="Today's ride verdict for the HHBL Sky Lane" data-i18n-alt="share.alt">
+    <p class="share-status" id="share-status" aria-live="polite"></p>
+    <div class="share-actions">
+      <button type="button" id="share-go" class="share-primary" data-i18n="share.go">📤 Share…</button>
+      <a id="share-save" class="share-secondary" href="#" data-i18n="share.save">⬇ Save image</a>
+      <button type="button" id="share-copy" class="share-secondary" data-i18n="share.copy">⧉ Copy image</button>
+    </div>
+  </div>
+</div>
+
 <!-- Donation modal -->
 <div id="donate-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="donate-title">
   <div class="modal-box">
@@ -274,11 +291,12 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
-<script src="i18n.js?v=4"></script>
+<script src="i18n.js?v=5"></script>
 <script src="lane-data.js?v=2"></script>
 <script src="map.js?v=9"></script>
 <script src="app.js?v=23"></script>
 <script src="nowcast.js?v=3"></script>
+<script src="share.js?v=2"></script>
 <script src="cam.js?v=3"></script>
 <script src="donate.js?v=1"></script>
 </body>

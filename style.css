@@ -168,6 +168,46 @@ html[lang="th"] body { line-height: 1.6; }
 .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 14px; }
 .card-note { font-weight: 500; color: var(--text-soft); font-size: 0.8rem; }
 
+/* Share today's verdict */
+.share-btn {
+  margin-top: 10px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.share-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.share-box { max-width: 460px; }
+.share-preview {
+  display: block;
+  width: 100%;
+  min-height: 120px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+}
+.share-status { min-height: 1.2em; margin: 10px 0 4px; font-size: 0.82rem; color: var(--text-soft); }
+.share-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.share-actions .hidden { display: none; }
+.share-primary, .share-secondary {
+  padding: 9px 18px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+}
+.share-primary { border: none; background: var(--accent); color: #fff; }
+.share-secondary { border: 1px solid var(--accent); background: transparent; color: var(--accent); }
+.share-primary:disabled, .share-secondary:disabled, .share-secondary.disabled { opacity: 0.45; pointer-events: none; }
+
 /* Rain countdown strip */
 .rain-eta {
   display: flex; align-items: center; gap: 14px;

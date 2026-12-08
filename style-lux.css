@@ -189,6 +189,13 @@ h1 {
 .stat-value { color: var(--gold-bright); }
 .stat-name { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.62rem; }
 
+/* ---- Share verdict ---- */
+.share-btn { border-color: rgba(232, 205, 143, 0.55); background: rgba(232, 205, 143, 0.1); color: var(--gold-bright); }
+.share-btn:hover { background: rgba(232, 205, 143, 0.2); }
+.share-primary { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: #0b0e13; }
+.share-secondary { border-color: var(--gold); color: var(--gold-bright); }
+.share-preview { border-color: rgba(201, 169, 98, 0.3); }
+
 /* ---- Rain countdown ---- */
 .rain-eta-text strong { font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif; font-weight: 600; font-size: 1.1rem; }
 .rain-eta.nc-clear { --nc: var(--gold); }
