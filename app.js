@@ -15,7 +15,7 @@ const API_URL =
   `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}` +
   `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day` +
   `&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,rain,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,is_day,et0_fao_evapotranspiration` +
-  `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max` +
+  `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,sunrise,sunset` +
   `&minutely_15=precipitation,precipitation_probability&forecast_minutely_15=16` + // rain countdown (nowcast.js)
   `&timezone=${encodeURIComponent(TZ)}&forecast_days=7&past_days=1`;
 
@@ -559,8 +559,66 @@ function renderHourly(d, nowIdx) {
       <div class="hour-temp">${Math.round(h.temp)}°</div>
       <div class="hour-rain">${h.precipProb > 0 ? h.precipProb + '%' : '&nbsp;'}</div>`;
     container.appendChild(cell);
+
+    // Sunrise / sunset falling inside this hour: a slim marker right after it
+    const hourStart = bkkMs(h.time), hourEnd = hourStart + 3600000;
+    for (const ev of sunEvents(d)) {
+      if (ev.at < hourStart || ev.at >= hourEnd || ev.at < Date.now()) continue;
+      const mark = document.createElement('div');
+      mark.className = `sun-cell sun-${ev.kind}`;
+      mark.title = t(`sun.${ev.kind}`);
+      mark.innerHTML = `
+        <div class="hour-time">${fmtClock(ev.at)}</div>
+        <div class="hour-icon">${ev.kind === 'rise' ? '🌅' : '🌇'}</div>
+        <div class="sun-label">${t(`sun.${ev.kind}Short`)}</div>`;
+      container.appendChild(mark);
+    }
   }
 }
+
+// ---- Sunrise / sunset ----
+// Open-Meteo gives local Bangkok times ("2026-12-08T06:31"); Bangkok is UTC+7 all year
+function bkkMs(iso) { return Date.parse(`${iso}:00+07:00`); }
+function fmtClock(ms) {
+  return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
+}
+
+// Every sunrise/sunset in the forecast, oldest first: { kind: 'rise'|'set', at: ms }
+function sunEvents(d) {
+  if (!d.daily.sunrise) return [];
+  if (d._sun) return d._sun;
+  const ev = [];
+  d.daily.time.forEach((_, i) => {
+    if (d.daily.sunrise[i]) ev.push({ kind: 'rise', at: bkkMs(d.daily.sunrise[i]) });
+    if (d.daily.sunset[i]) ev.push({ kind: 'set', at: bkkMs(d.daily.sunset[i]) });
+  });
+  return (d._sun = ev.sort((a, b) => a.at - b.at));
+}
+
+// Two tiles: the next sunrise and the next sunset (today's, or tomorrow's once
+// passed), with a countdown on whichever comes first.
+function renderSun(d) {
+  const events = sunEvents(d);
+  if (!events.length) return;
+  const now = Date.now();
+  const next = events.find((e) => e.at > now);
+  const todayIso = new Date(now).toLocaleDateString('en-CA', { timeZone: TZ });
+  for (const kind of ['rise', 'set']) {
+    const e = events.find((x) => x.kind === kind && x.at > now);
+    if (!e) continue;
+    const isTomorrow = new Date(e.at).toLocaleDateString('en-CA', { timeZone: TZ }) !== todayIso;
+    let name = t(`sun.${kind}`);
+    if (e === next) {
+      const min = Math.round((e.at - now) / 60000);
+      name = t('sun.in', { what: name, dur: fmtDuration(min > 60 ? Math.round(min / 5) * 5 : min) });
+    } else if (isTomorrow) {
+      name = t('sun.tomorrow', { what: name });
+    }
+    document.getElementById(`stat-sun${kind}`).textContent = fmtClock(e.at);
+    document.getElementById(`sun${kind}-name`).textContent = name;
+  }
+}
+setInterval(() => { if (lastLoad) renderSun(lastLoad.data); }, 60000);
 
 function renderRideWindows(d, nowIdx) {
   const container = document.getElementById('ride-windows');
@@ -661,6 +719,7 @@ function renderAll() {
   if (!lastLoad) return;
   const { data, nowIdx, at } = lastLoad;
   renderCurrent(data);
+  renderSun(data);
   renderSurface(data, nowIdx);
   renderAir(data, nowIdx);
   renderVerdict(data, nowIdx);

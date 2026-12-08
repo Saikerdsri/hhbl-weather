@@ -206,11 +206,7 @@ function ncModel() {
 }
 
 // ---- Rendering ----
-function ncDuration(min) {
-  if (min < 60) return t('nc.min', { n: min });
-  const h = Math.floor(min / 60), mm = min % 60;
-  return mm ? t('nc.hmin', { h, m: mm }) : t('nc.h', { h });
-}
+const ncDuration = fmtDuration; // i18n.js
 function ncClock(ms) {
   return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: TZ });
 }

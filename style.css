@@ -592,6 +592,18 @@ html[lang="th"] .wind-readout span:first-child { font-size: 0.74rem; }
 .hour-cell.h-fair { border-top-color: var(--fair); }
 .hour-cell.h-poor { border-top-color: var(--poor); }
 .hour-cell.h-closed { opacity: 0.45; }
+/* Sunrise / sunset marker between hour cells */
+.sun-cell {
+  flex: 0 0 64px;
+  text-align: center;
+  padding: 15px 4px 10px;
+  border-radius: 12px;
+  border: 1px dashed color-mix(in srgb, var(--sun, #f0a030) 55%, transparent);
+  background: color-mix(in srgb, var(--sun, #f0a030) 8%, transparent);
+}
+.sun-cell.sun-set { --sun: #e0703a; }
+.sun-cell .hour-time { color: var(--text); }
+.sun-label { font-size: 0.68rem; color: var(--text-soft); font-weight: 600; margin-top: 2px; }
 .hour-time { font-size: 0.75rem; color: var(--text-soft); font-weight: 600; }
 .hour-icon { font-size: 1.5rem; margin: 6px 0 4px; }
 .hour-temp { font-weight: 700; font-size: 0.9rem; }

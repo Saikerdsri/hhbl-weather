@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 <link rel="stylesheet" href="style-lux.css?v=12">
 <script>window.APP_THEME = 'lux';</script>
 </head>
@@ -98,6 +98,8 @@
           <div class="stat"><span class="stat-icon">💨</span><div><span class="stat-value" id="stat-wind"></span><span class="stat-name" data-i18n="stat.wind">Wind</span></div></div>
           <div class="stat"><span class="stat-icon">🌧️</span><div><span class="stat-value" id="stat-rain"></span><span class="stat-name" data-i18n="stat.rain">Rain now</span></div></div>
           <div class="stat"><span class="stat-icon">☀️</span><div><span class="stat-value" id="stat-uv"></span><span class="stat-name" data-i18n="stat.uv">UV index</span></div></div>
+          <div class="stat"><span class="stat-icon">🌅</span><div><span class="stat-value" id="stat-sunrise">–</span><span class="stat-name" id="sunrise-name" data-i18n="sun.rise">Sunrise</span></div></div>
+          <div class="stat"><span class="stat-icon">🌇</span><div><span class="stat-value" id="stat-sunset">–</span><span class="stat-name" id="sunset-name" data-i18n="sun.set">Sunset</span></div></div>
           <div class="stat stat-surface"><span class="stat-icon" id="surface-icon">🛣️</span><div><span class="stat-value" id="stat-surface"></span><span class="stat-name" id="surface-detail">Track surface</span></div></div>
           <a class="stat stat-air hidden" id="stat-air" href="#air-card" title="See the 48-hour PM2.5 outlook" data-i18n-title="stat.airTitle"><span class="stat-icon"><i class="air-dot" id="air-dot"></i></span><div><span class="stat-value" id="stat-pm25"></span><span class="stat-name" id="stat-pm25-band">PM2.5</span></div></a>
         </div>
@@ -272,11 +274,11 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=3"></script>
 <script src="lane-data.js?v=2"></script>
 <script src="map.js?v=9"></script>
-<script src="app.js?v=22"></script>
-<script src="nowcast.js?v=1"></script>
+<script src="app.js?v=23"></script>
+<script src="nowcast.js?v=2"></script>
 <script src="cam.js?v=3"></script>
 <script src="donate.js?v=1"></script>
 </body>

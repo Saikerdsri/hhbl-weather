@@ -123,6 +123,12 @@ const STR = {
     'lw.whereMany': 'along the {sides} sides',
     'lw.and': ' and ',
 
+    // sunrise / sunset
+    'sun.rise': 'Sunrise', 'sun.set': 'Sunset',
+    'sun.riseShort': 'Sunrise', 'sun.setShort': 'Sunset',
+    'sun.in': '{what} · in {dur}',
+    'sun.tomorrow': '{what} · tomorrow',
+
     // rain countdown
     'nc.min': '{n} min', 'nc.h': '{h} h', 'nc.hmin': '{h} h {m} min',
     'nc.now': 'Raining at the track now',
@@ -323,6 +329,11 @@ const STR = {
     'lw.whereMany': 'ช่วงฝั่ง{sides}',
     'lw.and': 'และฝั่ง',
 
+    'sun.rise': 'พระอาทิตย์ขึ้น', 'sun.set': 'พระอาทิตย์ตก',
+    'sun.riseShort': 'อาทิตย์ขึ้น', 'sun.setShort': 'อาทิตย์ตก',
+    'sun.in': '{what} · อีก {dur}',
+    'sun.tomorrow': '{what} · พรุ่งนี้',
+
     'nc.min': '{n} นาที', 'nc.h': '{h} ชม.', 'nc.hmin': '{h} ชม. {m} นาที',
     'nc.now': 'ฝนกำลังตกที่สนาม',
     'nc.nowHeavy': 'ฝนตกหนักที่สนามตอนนี้',
@@ -353,6 +364,13 @@ const STR = {
     'cam.still': 'ยังออฟไลน์ — ↻ ลองอีกครั้ง',
   },
 };
+
+// Minutes → "25 min" / "1 h 20 min" (or Thai equivalents)
+function fmtDuration(min) {
+  if (min < 60) return t('nc.min', { n: min });
+  const h = Math.floor(min / 60), m = min % 60;
+  return m ? t('nc.hmin', { h, m }) : t('nc.h', { h });
+}
 
 function t(key, vars) {
   let s = STR[LANG][key];
