@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=24">
-<link rel="stylesheet" href="style-lux.css?v=11">
+<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style-lux.css?v=12">
 <script>window.APP_THEME = 'lux';</script>
 </head>
 <body>
@@ -68,6 +68,16 @@
           <span id="score-value"></span>
         </div>
         <span class="score-label" data-i18n="score.label">ride score</span>
+      </div>
+    </section>
+
+    <!-- Rain countdown (nowcast.js) -->
+    <section id="rain-eta" class="rain-eta card hidden" aria-live="polite">
+      <span class="rain-eta-icon" id="rain-eta-icon" aria-hidden="true"></span>
+      <div class="rain-eta-text">
+        <strong id="rain-eta-title"></strong>
+        <span id="rain-eta-detail"></span>
+        <span class="rain-eta-src" id="rain-eta-src"></span>
       </div>
     </section>
 
@@ -262,10 +272,11 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
-<script src="i18n.js?v=1"></script>
+<script src="i18n.js?v=2"></script>
 <script src="lane-data.js?v=2"></script>
 <script src="map.js?v=9"></script>
-<script src="app.js?v=21"></script>
+<script src="app.js?v=22"></script>
+<script src="nowcast.js?v=1"></script>
 <script src="cam.js?v=3"></script>
 <script src="donate.js?v=1"></script>
 </body>

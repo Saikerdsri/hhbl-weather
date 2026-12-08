@@ -16,6 +16,7 @@ const API_URL =
   `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day` +
   `&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,rain,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,is_day,et0_fao_evapotranspiration` +
   `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max` +
+  `&minutely_15=precipitation,precipitation_probability&forecast_minutely_15=16` + // rain countdown (nowcast.js)
   `&timezone=${encodeURIComponent(TZ)}&forecast_days=7&past_days=1`;
 
 // Air quality: Open-Meteo's CAMS-based model (free, keyless, CORS-enabled).
@@ -666,6 +667,7 @@ function renderAll() {
   renderHourly(data, nowIdx);
   renderRideWindows(data, nowIdx);
   renderDaily(data);
+  if (typeof renderNowcast === 'function') renderNowcast();
   document.getElementById('last-updated').textContent =
     t('status.updated', { time: at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) });
 }

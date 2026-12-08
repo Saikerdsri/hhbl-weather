@@ -168,6 +168,26 @@ html[lang="th"] body { line-height: 1.6; }
 .card-title { font-size: 1rem; font-weight: 700; margin-bottom: 14px; }
 .card-note { font-weight: 500; color: var(--text-soft); font-size: 0.8rem; }
 
+/* Rain countdown strip */
+.rain-eta {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 18px;
+}
+.card.rain-eta, .card.rain-eta:hover { border-left: 4px solid var(--nc, var(--border)); }
+.rain-eta.hidden { display: none; }
+.rain-eta-icon { font-size: 1.9rem; line-height: 1; }
+.rain-eta-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rain-eta-text strong { font-size: 1.02rem; font-weight: 700; }
+#rain-eta-detail { font-size: 0.86rem; color: var(--text-soft); }
+.rain-eta-src { font-size: 0.7rem; color: var(--text-soft); opacity: 0.75; }
+.rain-eta.nc-now, .rain-eta.nc-incoming { --nc: #4aa8e8; }
+.rain-eta.nc-forecast { --nc: #8fb6d8; }
+.rain-eta.nc-near { --nc: #93a4b5; }
+.rain-eta.nc-clear { --nc: var(--great); }
+.rain-eta.nc-now .rain-eta-icon, .rain-eta.nc-incoming .rain-eta-icon { animation: nc-pulse 2.4s ease-in-out infinite; }
+@keyframes nc-pulse { 50% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .rain-eta-icon { animation: none !important; } }
+
 /* Current */
 .current-grid { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
 .current-main { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 220px; }

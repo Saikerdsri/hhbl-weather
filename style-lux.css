@@ -189,6 +189,10 @@ h1 {
 .stat-value { color: var(--gold-bright); }
 .stat-name { text-transform: uppercase; letter-spacing: 0.1em; font-size: 0.62rem; }
 
+/* ---- Rain countdown ---- */
+.rain-eta-text strong { font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif; font-weight: 600; font-size: 1.1rem; }
+.rain-eta.nc-clear { --nc: var(--gold); }
+
 /* ---- Air quality ---- */
 .air-value { font-family: 'Playfair Display', 'Noto Serif Thai', Georgia, serif; font-weight: 700; }
 .air-tip { background: rgba(11, 14, 19, 0.95); border-color: rgba(201, 169, 98, 0.35); color: var(--gold-bright); }
