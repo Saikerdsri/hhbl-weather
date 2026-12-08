@@ -124,6 +124,8 @@ function ncAnalyse(latest, motion, gapMin) {
   const out = {
     rainingNow: atTrack.length >= 3,
     heavyNow: atTrack.filter((m) => m === 2).length >= 3,
+    // A few light pixels = a small drizzle cell; rider calibration says those leave the track merely damp
+    lightSpotNow: atTrack.length < 12 && !atTrack.some((m) => m === 2),
     speedKmh: v ? Math.round(Math.sqrt(speed2) * 60) : null,
     eta: null, near: null,
   };
@@ -229,8 +231,9 @@ function renderNowcast() {
   let state, title, detail;
   if (radarFresh && radar.rainingNow) {
     state = 'now';
-    title = t(radar.heavyNow ? 'nc.nowHeavy' : 'nc.now');
-    detail = model && model.wetNow && model.dryAt ? t('nc.easing', { time: ncClock(model.dryAt) }) : t('nc.nowRadar');
+    title = t(radar.heavyNow ? 'nc.nowHeavy' : radar.lightSpotNow ? 'nc.nowLight' : 'nc.now');
+    detail = model && model.wetNow && model.dryAt ? t('nc.easing', { time: ncClock(model.dryAt) })
+      : t(radar.lightSpotNow ? 'nc.nowLightRadar' : 'nc.nowRadar');
   } else if (radarFresh && radar.eta) {
     const left = radar.eta.min - (now - radar.frameTime) / 60000;
     state = 'incoming';
