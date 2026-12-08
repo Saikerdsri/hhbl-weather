@@ -18,6 +18,50 @@ const API_URL =
   `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max` +
   `&timezone=${encodeURIComponent(TZ)}&forecast_days=7&past_days=1`;
 
+// Air quality: Open-Meteo's CAMS-based model (free, keyless, CORS-enabled).
+// Air4Thai has real station data but sends no CORS header, so a browser page
+// can't read it directly.
+const AIR_URL =
+  `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}` +
+  `&current=pm2_5,pm10&hourly=pm2_5&timezone=${encodeURIComponent(TZ)}&past_days=1&forecast_days=3`;
+
+// Thailand PCD PM2.5 bands (µg/m³, 2023 standard) — the scale and colors Thai
+// riders know from Air4Thai. Penalties reflect that riders breathe hard.
+const PM25_BANDS = [
+  { max: 15,       key: 'v-good',    label: 'Very good',                 th: 'ดีมาก',                   color: '#3bccff', penalty: 0,
+    advice: 'Clean air — ride as hard as you like.' },
+  { max: 25,       key: 'good',      label: 'Good',                      th: 'ดี',                      color: '#92d050', penalty: 0,
+    advice: 'Fine for all riding.' },
+  { max: 37.5,     key: 'moderate',  label: 'Moderate',                  th: 'ปานกลาง',                 color: '#ffd23f', penalty: 6,
+    advice: 'OK for most riders. If you\'re sensitive, ease off long hard efforts.' },
+  { max: 75,       key: 'affecting', label: 'Starting to affect health', th: 'เริ่มมีผลกระทบต่อสุขภาพ', color: '#ffa200', penalty: 20,
+    advice: 'Keep it short and easy — hard efforts mean breathing far more of it in.' },
+  { max: Infinity, key: 'unhealthy', label: 'Affects health',            th: 'มีผลกระทบต่อสุขภาพ',      color: '#f04646', penalty: 40,
+    advice: 'Skip outdoor riding today, or keep it very light.' },
+];
+const PM25_STANDARD = 37.5; // Thai 24-hour standard
+
+function pm25Band(v) {
+  return PM25_BANDS.find((b) => v <= b.max);
+}
+
+async function fetchAir() {
+  try {
+    const r = await fetch(AIR_URL);
+    return r.ok ? await r.json() : null;
+  } catch (e) {
+    console.warn('Air quality unavailable:', e);
+    return null;
+  }
+}
+
+// Air API hours line up with the weather API's local-time strings — map by time
+function alignPm25(air, times) {
+  if (!air || !air.hourly) return null;
+  const byTime = new Map(air.hourly.time.map((t, i) => [t, air.hourly.pm2_5[i]]));
+  return times.map((t) => (byTime.has(t) ? byTime.get(t) : null));
+}
+
 // WMO weather codes -> description + icons (day / night)
 const WMO = {
   0:  ['Clear sky', '☀️', '🌙'],
@@ -209,8 +253,17 @@ function rideScore(h) {
   // Fresh rain on dry tarmac lifts the oil film — the most slippery moment
   if (h.freshRain) score -= 12;
 
+  // Dirty air: riders breathe several times more of it than someone at rest
+  if (h.pm25 != null) score -= pm25Band(h.pm25).penalty;
+
   // A very likely soaking can never rate better than "fair"
   if ((h.precipProb || 0) >= 70) score = Math.min(score, 50);
+  // Unhealthy air caps the rating however nice the weather: orange → fair, red → poor
+  if (h.pm25 != null) {
+    const air = pm25Band(h.pm25).key;
+    if (air === 'affecting') score = Math.min(score, 54);
+    else if (air === 'unhealthy') score = Math.min(score, 30);
+  }
 
   return Math.max(0, Math.min(100, Math.round(score)));
 }
@@ -242,6 +295,9 @@ function reasonText(h) {
   else if ((h.wetness || 0) > 3) reasons.push('tarmac soaked — very slippery');
   else if ((h.wetness || 0) > 0.8) reasons.push('tarmac still wet from earlier rain');
   else if ((h.wetness || 0) > 0.1) reasons.push('tarmac damp in places');
+  if (h.pm25 != null && h.pm25 > 25) {
+    reasons.push(`PM2.5 ${Math.round(h.pm25)} µg/m³ (${pm25Band(h.pm25).label.toLowerCase()})`);
+  }
   if (h.feels >= 38) reasons.push(`feels like ${Math.round(h.feels)}°C`);
   if (h.gusts >= 45) reasons.push(`gusts to ${Math.round(h.gusts)} km/h`);
   else if (h.wind >= 30) reasons.push(`windy (${Math.round(h.wind)} km/h)`);
@@ -249,6 +305,12 @@ function reasonText(h) {
   if (!reasons.length) return '';
   const s = reasons.join(', ');
   return s.charAt(0).toUpperCase() + s.slice(1) + '.';
+}
+
+// Lowercase only the opening letter, leaving acronyms like "PM2.5" intact
+function lowerFirst(s) {
+  if (!s || /^[A-Z]{2}/.test(s)) return s;
+  return s.charAt(0).toLowerCase() + s.slice(1);
 }
 
 function hourData(d, i) {
@@ -267,6 +329,7 @@ function hourData(d, i) {
     isDay: d.hourly.is_day[i],
     wetness,
     freshRain: (d.hourly.precipitation[i] || 0) > 0.2 && prevWet < 0.1,
+    pm25: d._pm25 ? d._pm25[i] : null,
   };
 }
 
@@ -302,6 +365,104 @@ function renderCurrent(d) {
   document.getElementById('stat-wind').textContent = `${Math.round(c.wind_speed_10m)} km/h (gusts ${Math.round(c.wind_gusts_10m)})`;
   document.getElementById('stat-rain').textContent = c.rain > 0 ? `${c.rain.toFixed(1)} mm` : 'None';
   document.getElementById('stat-uv').textContent = c.uv_index != null ? c.uv_index.toFixed(1) : '–';
+}
+
+function renderAir(d, nowIdx) {
+  const card = document.getElementById('air-card');
+  const air = d._air;
+  if (!air || !air.current || air.current.pm2_5 == null || !d._pm25) {
+    card.classList.add('hidden');
+    return;
+  }
+  card.classList.remove('hidden');
+
+  const nowV = air.current.pm2_5;
+  const band = pm25Band(nowV);
+  document.getElementById('air-value').textContent = nowV.toFixed(1);
+  const badge = document.getElementById('air-badge');
+  badge.textContent = band.label;
+  badge.style.setProperty('--band', band.color);
+  document.getElementById('air-th').textContent = band.th;
+  document.getElementById('air-advice').textContent = band.advice;
+
+  // Next 48 hours: bar height = PM2.5, color = Thai band (redundant with height)
+  const hours = [];
+  for (let i = nowIdx; i < Math.min(nowIdx + 48, d._pm25.length); i++) {
+    if (d._pm25[i] != null) hours.push({ t: d.hourly.time[i], v: d._pm25[i] });
+  }
+  const peak = hours.reduce((a, h) => (h.v > a.v ? h : a), hours[0]);
+  const yMax = Math.max(45, peak.v * 1.2); // keep the 37.5 standard line in view
+  const todayIso = d.hourly.time[nowIdx].slice(0, 10);
+  document.getElementById('air-peak').textContent =
+    `Peak ${Math.round(peak.v)} µg/m³ · ${fmtDay(peak.t.slice(0, 10), todayIso)} ${fmtHour(peak.t)}`;
+
+  const chart = document.getElementById('air-chart');
+  chart.innerHTML = '';
+  const plot = document.createElement('div');
+  plot.className = 'air-plot';
+  const stdLine = document.createElement('div');
+  stdLine.className = 'air-std';
+  stdLine.style.bottom = `${(PM25_STANDARD / yMax) * 100}%`;
+  plot.appendChild(stdLine);
+
+  const axis = document.createElement('div');
+  axis.className = 'air-axis';
+
+  hours.forEach((h) => {
+    const hr = parseInt(h.t.slice(11, 13), 10);
+    const b = pm25Band(h.v);
+    const col = document.createElement('div');
+    col.className = 'air-col' + (hr < TRACK_OPEN || hr >= TRACK_CLOSE ? ' air-closed' : '');
+    col.dataset.tip = `${fmtDay(h.t.slice(0, 10), todayIso)} ${fmtHour(h.t)} · ${h.v.toFixed(1)} µg/m³ · ${b.label}`;
+    const bar = document.createElement('div');
+    bar.className = 'air-bar';
+    bar.style.height = `${Math.max(2, (h.v / yMax) * 100)}%`;
+    bar.style.background = b.color;
+    col.appendChild(bar);
+    plot.appendChild(col);
+
+    const tick = document.createElement('span');
+    if (hr % 6 === 0) {
+      tick.textContent = hr === 0
+        ? new Date(h.t.slice(0, 10) + 'T00:00:00').toLocaleDateString('en-GB', { weekday: 'short' })
+        : String(hr).padStart(2, '0');
+    }
+    if (hr === 0) tick.className = 'air-tick-day';
+    axis.appendChild(tick);
+  });
+
+  const tip = document.createElement('div');
+  tip.className = 'air-tip hidden';
+  chart.append(plot, axis, tip);
+
+  const showTip = (e) => {
+    const col = e.target.closest('.air-col');
+    if (!col) return;
+    tip.textContent = col.dataset.tip;
+    tip.classList.remove('hidden');
+    const cr = chart.getBoundingClientRect();
+    const r = col.getBoundingClientRect();
+    const x = r.left + r.width / 2 - cr.left;
+    tip.style.left = `${Math.min(Math.max(x, 90), cr.width - 90)}px`;
+    plot.querySelectorAll('.air-col.active').forEach((c) => c.classList.remove('active'));
+    col.classList.add('active');
+  };
+  plot.addEventListener('pointermove', showTip);
+  plot.addEventListener('pointerdown', showTip);
+  plot.addEventListener('pointerleave', () => {
+    tip.classList.add('hidden');
+    plot.querySelectorAll('.air-col.active').forEach((c) => c.classList.remove('active'));
+  });
+
+  chart.setAttribute('aria-label',
+    `PM2.5 for the next 48 hours, peaking at ${Math.round(peak.v)} micrograms per cubic metre`);
+
+  // Legend: every band, labelled, so color is never the only cue
+  document.getElementById('air-legend').innerHTML = PM25_BANDS.map((b, i) => {
+    const lo = i === 0 ? 0 : PM25_BANDS[i - 1].max;
+    const range = b.max === Infinity ? `>${lo}` : `${lo}–${b.max}`;
+    return `<span><i style="background:${b.color}"></i>${b.label} <em>${range}</em></span>`;
+  }).join('') + `<span><b class="air-std-key"></b>Thai standard <em>${PM25_STANDARD}</em></span>`;
 }
 
 function renderSurface(d, nowIdx) {
@@ -347,6 +508,7 @@ function renderVerdict(d, nowIdx) {
   h.feels = d.current.apparent_temperature;
   h.wind = d.current.wind_speed_10m;
   h.gusts = d.current.wind_gusts_10m;
+  if (d._air && d._air.current && d._air.current.pm2_5 != null) h.pm25 = d._air.current.pm2_5;
 
   const score = rideScore(h);
   const band = scoreBand(score);
@@ -446,7 +608,7 @@ function renderRideWindows(d, nowIdx) {
       row.innerHTML = `
         <span class="w-day">${fmtDay(date, todayIso)}</span>
         <span class="w-time">${String(bestSlot.hr).padStart(2, '0')}:00</span>
-        <span class="w-why">Rough day — ${reasonText(bestSlot).toLowerCase() || 'poor conditions all day'} Best of a bad lot.</span>
+        <span class="w-why">Rough day — ${lowerFirst(reasonText(bestSlot)) || 'poor conditions all day.'} Best of a bad lot.</span>
         <span class="window-badge b-${scoreBand(bestSlot.score)}">${BAND_LABEL[scoreBand(bestSlot.score)]}</span>`;
     }
     container.appendChild(row);
@@ -487,7 +649,7 @@ async function loadWeather() {
   error.classList.add('hidden');
 
   try {
-    const [res, radar] = await Promise.all([fetch(API_URL), radarRecentRain()]);
+    const [res, radar, air] = await Promise.all([fetch(API_URL), radarRecentRain(), fetchAir()]);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
 
@@ -499,9 +661,12 @@ async function loadWeather() {
 
     data._wetness = computeSurfaceWetness(data);
     applyRadarCorrection(data, nowIdx, radar);
+    data._air = air;
+    data._pm25 = alignPm25(air, data.hourly.time);
 
     renderCurrent(data);
     renderSurface(data, nowIdx);
+    renderAir(data, nowIdx);
     renderVerdict(data, nowIdx);
     renderHourly(data, nowIdx);
     renderRideWindows(data, nowIdx);

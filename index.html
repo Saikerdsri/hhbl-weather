@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=17">
-<link rel="stylesheet" href="style-lux.css?v=7">
+<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style-lux.css?v=9">
 <script>window.APP_THEME = 'lux';</script>
 </head>
 <body>
@@ -87,6 +87,26 @@
           <div class="stat stat-surface"><span class="stat-icon" id="surface-icon">🛣️</span><div><span class="stat-value" id="stat-surface"></span><span class="stat-name" id="surface-detail">Track surface</span></div></div>
         </div>
       </div>
+    </section>
+
+    <!-- Air quality (PM2.5) -->
+    <section class="card hidden" id="air-card">
+      <h3 class="card-title">Air quality — PM2.5 <span class="card-note">(Thai PCD scale)</span></h3>
+      <div class="air-now">
+        <div class="air-reading">
+          <span class="air-value" id="air-value">–</span>
+          <span class="air-unit">µg/m³</span>
+        </div>
+        <div class="air-status">
+          <span class="air-badge" id="air-badge"></span>
+          <span class="air-th" id="air-th"></span>
+          <p class="air-advice" id="air-advice"></p>
+        </div>
+      </div>
+      <div class="air-chart-head"><span>Next 48 hours <em>(dimmed = track closed)</em></span><span id="air-peak"></span></div>
+      <div class="air-chart" id="air-chart" role="img"></div>
+      <div class="air-legend" id="air-legend"></div>
+      <p class="map-note">Modelled estimate for the Lat Krabang area (Open-Meteo / CAMS), updated hourly. For official station readings see <a href="http://air4thai.pcd.go.th/" target="_blank" rel="noopener">Air4Thai</a> — nearest station: Phra Nakhon Park, Lat Krabang (4.7 km).</p>
     </section>
 
     <!-- Best ride windows today/tomorrow -->
@@ -228,7 +248,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
 <script src="lane-data.js?v=2"></script>
 <script src="map.js?v=7"></script>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=19"></script>
 <script src="cam.js?v=2"></script>
 <script src="donate.js?v=1"></script>
 </body>
