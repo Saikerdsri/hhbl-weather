@@ -86,7 +86,7 @@ async function buildShareImage() {
     document.fonts.load(`700 30px ${SH.sans}`, 'Aaกข'),
     document.fonts.load(`800 30px ${SH.sans}`, '0123'),
   ].map((p) => p.catch(() => null)));
-  const logo = await shLoadImg('icons/icon-192.png?v=2');
+  const logo = await shLoadImg('icons/icon-192.png?v=3');
 
   const { w, pad } = SH;
   const inner = w - pad * 2;
