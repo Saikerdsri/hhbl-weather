@@ -51,7 +51,7 @@ body {
   flex-wrap: wrap;
 }
 .header-title { display: flex; align-items: center; gap: 12px; }
-.bike-icon { font-size: 2.2rem; }
+.brand-mark { display: block; height: 2.9rem; width: auto; flex-shrink: 0; }
 h1 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
 .subtitle { color: var(--text-soft); font-size: 0.85rem; }
 .header-meta { display: flex; align-items: center; gap: 10px; color: var(--text-soft); font-size: 0.8rem; }

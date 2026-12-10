@@ -122,8 +122,8 @@ h1 {
 
 /* ---- Header ---- */
 .header { margin-bottom: 26px; }
-.bike-icon {
-  filter: drop-shadow(0 0 14px rgba(201, 169, 98, 0.45));
+.brand-mark {
+  filter: drop-shadow(0 0 12px rgba(201, 169, 98, 0.35));
 }
 .lang-toggle { background: rgba(201, 169, 98, 0.08); backdrop-filter: blur(8px); }
 .lang-toggle button.active { background: linear-gradient(135deg, var(--gold-bright), var(--gold)); color: #0b0e13; }
