@@ -736,6 +736,7 @@ function renderAll() {
   renderDaily(data);
   if (typeof renderNowcast === 'function') renderNowcast();
   if (typeof updateSky === 'function') updateSky();
+  document.getElementById('last-updated').classList.remove('stale');
   document.getElementById('last-updated').textContent =
     t('status.updated', { time: at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) });
 }
@@ -746,7 +747,17 @@ async function loadWeather() {
   const loading = document.getElementById('loading');
   const error = document.getElementById('error');
   const content = document.getElementById('content');
-  loading.classList.remove('hidden');
+  const refreshBtn = document.getElementById('refresh-btn');
+  // First load: shimmering placeholder cards. Refresh: keep the page where it is
+  // and just spin the refresh button, so nothing jumps.
+  const refreshing = !!lastLoad;
+  if (refreshing) {
+    if (refreshBtn.classList.contains('spinning')) return; // already updating
+    refreshBtn.classList.add('spinning');
+    refreshBtn.setAttribute('aria-busy', 'true');
+  } else {
+    loading.classList.remove('hidden');
+  }
   error.classList.add('hidden');
 
   try {
@@ -769,7 +780,10 @@ async function loadWeather() {
     renderAll();
 
     loading.classList.add('hidden');
-    content.classList.remove('hidden');
+    if (content.classList.contains('hidden')) {
+      content.classList.remove('hidden');
+      content.classList.add('reveal'); // fade in after the placeholders
+    }
 
     // Live map (defined in map.js) — init once the card is visible, then feed wind
     if (typeof initMap === 'function') {
@@ -779,8 +793,18 @@ async function loadWeather() {
   } catch (e) {
     console.error('Forecast load failed:', e);
     loading.classList.add('hidden');
-    content.classList.add('hidden');
-    error.classList.remove('hidden');
+    if (refreshing) {
+      // Keep showing the last good forecast, with a note that it's not fresh
+      const upd = document.getElementById('last-updated');
+      upd.textContent = t('status.stale', { time: lastLoad.at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) });
+      upd.classList.add('stale');
+    } else {
+      content.classList.add('hidden');
+      error.classList.remove('hidden');
+    }
+  } finally {
+    refreshBtn.classList.remove('spinning');
+    refreshBtn.removeAttribute('aria-busy');
   }
 }
 

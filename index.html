@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=33">
 <link rel="stylesheet" href="style-lux.css?v=15">
 <script>window.APP_THEME = 'lux';</script>
 </head>
@@ -45,9 +45,27 @@
     </div>
   </header>
 
-  <div id="loading" class="loading">
-    <div class="spinner"></div>
-    <p data-i18n="load.text">Fetching forecast for the bike lane…</p>
+  <!-- First-load placeholder: shimmering cards shaped like the real page -->
+  <div id="loading" class="loading" role="status" aria-busy="true">
+    <div class="sk sk-verdict" aria-hidden="true">
+      <i class="sk-b sk-round sk-emoji"></i>
+      <div class="sk-lines"><i class="sk-b sk-line" style="width:62%;height:24px"></i><i class="sk-b sk-line" style="width:82%"></i><i class="sk-b sk-pill"></i></div>
+      <i class="sk-b sk-round sk-ring"></i>
+    </div>
+    <div class="sk sk-strip" aria-hidden="true">
+      <i class="sk-b sk-round" style="width:34px;height:34px"></i>
+      <div class="sk-lines"><i class="sk-b sk-line" style="width:48%"></i><i class="sk-b sk-line" style="width:72%;height:10px"></i></div>
+    </div>
+    <div class="sk sk-card" aria-hidden="true">
+      <i class="sk-b sk-line" style="width:34%;height:16px"></i>
+      <div class="sk-now"><i class="sk-b sk-round" style="width:58px;height:58px"></i><i class="sk-b sk-line" style="width:96px;height:40px"></i></div>
+      <div class="sk-grid"><i class="sk-b sk-line"></i><i class="sk-b sk-line"></i><i class="sk-b sk-line"></i><i class="sk-b sk-line"></i><i class="sk-b sk-line"></i><i class="sk-b sk-line"></i></div>
+    </div>
+    <div class="sk sk-card" aria-hidden="true">
+      <i class="sk-b sk-line" style="width:30%;height:16px"></i>
+      <div class="sk-hours"><i class="sk-b"></i><i class="sk-b"></i><i class="sk-b"></i><i class="sk-b"></i><i class="sk-b"></i><i class="sk-b"></i></div>
+    </div>
+    <p class="sk-caption" data-i18n="load.text">Fetching forecast for the bike lane…</p>
   </div>
 
   <div id="error" class="error hidden">
@@ -298,11 +316,11 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
-<script src="i18n.js?v=7"></script>
+<script src="i18n.js?v=8"></script>
 <script src="weather-icons.js?v=1"></script>
 <script src="lane-data.js?v=2"></script>
 <script src="map.js?v=10"></script>
-<script src="app.js?v=25"></script>
+<script src="app.js?v=26"></script>
 <script src="motion.js?v=1"></script>
 <script src="nowcast.js?v=4"></script>
 <script src="share.js?v=5"></script>

@@ -18,6 +18,7 @@ const STR = {
   en: {
     // header / status
     'status.updated': 'Updated {time}',
+    'status.stale': "Couldn't update · data from {time}",
     'u.kmh': 'km/h',
     'u.mm': 'mm',
     'u.km': 'km',
@@ -252,6 +253,7 @@ const STR = {
 
     // ---- text built by the scripts ----
     'status.updated': 'อัปเดต {time}',
+    'status.stale': 'อัปเดตไม่สำเร็จ · ข้อมูลเมื่อ {time}',
     'u.kmh': 'กม./ชม.',
     'u.mm': 'มม.',
     'u.km': 'กม.',
