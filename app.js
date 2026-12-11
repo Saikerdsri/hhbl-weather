@@ -549,11 +549,19 @@ function renderVerdict(d, nowIdx) {
 
 function renderHourly(d, nowIdx) {
   const container = document.getElementById('hourly');
+  const keepX = container.scrollLeft; // a refresh / language switch keeps your place
   container.innerHTML = '';
   const end = Math.min(nowIdx + 24, d.hourly.time.length);
   for (let i = nowIdx; i < end; i++) {
     const h = hourData(d, i);
     const hr = parseInt(h.time.slice(11, 13), 10);
+    if (hr === 0 && i !== nowIdx) {
+      // Midnight: a slim divider naming the new day
+      const day = document.createElement('div');
+      day.className = 'day-divider';
+      day.innerHTML = `<span>${t('day.tomorrow')}</span>`;
+      container.appendChild(day);
+    }
     const open = hr >= TRACK_OPEN && hr < TRACK_CLOSE;
     const band = scoreBand(rideScore(h));
     const cell = document.createElement('div');
@@ -582,6 +590,62 @@ function renderHourly(d, nowIdx) {
       container.appendChild(mark);
     }
   }
+  container.scrollLeft = keepX;
+  initStrip(container);
+}
+
+// ---- Swipe strips (hourly + daily) ----
+// Horizontal strips that snap to each card, fade at the edges when there is
+// more to see, and get ‹ › buttons on devices with a mouse. Set up once per strip.
+function initStrip(el) {
+  if (el._strip) { el._strip(); return; }
+  const wrap = document.createElement('div');
+  wrap.className = 'strip-wrap';
+  el.parentNode.insertBefore(wrap, el);
+  wrap.appendChild(el);
+  const mkBtn = (dir) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `strip-btn strip-${dir}`;
+    b.setAttribute('aria-label', t(dir === 'prev' ? 'strip.prev' : 'strip.next'));
+    b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${dir === 'prev' ? 'M14.5 6l-6 6 6 6' : 'M9.5 6l6 6-6 6'}"/></svg>`;
+    b.addEventListener('click', () => {
+      el.scrollBy({ left: (dir === 'prev' ? -1 : 1) * el.clientWidth * 0.8, behavior: 'smooth' });
+    });
+    wrap.appendChild(b);
+    return b;
+  };
+  mkBtn('prev'); mkBtn('next');
+  const update = () => {
+    const max = el.scrollWidth - el.clientWidth;
+    wrap.classList.toggle('more-left', el.scrollLeft > 4);
+    wrap.classList.toggle('more-right', el.scrollLeft < max - 4);
+  };
+  el.addEventListener('scroll', update, { passive: true });
+  new ResizeObserver(update).observe(el);
+  const relabel = () => wrap.querySelectorAll('.strip-btn').forEach((b) => {
+    b.setAttribute('aria-label', t(b.classList.contains('strip-prev') ? 'strip.prev' : 'strip.next'));
+  });
+  el._strip = () => { relabel(); update(); }; // re-render: new language, new width
+  update();
+  peekStrip(el);
+}
+
+// First visit only: nudge the strip sideways once it's on screen, so it's
+// obvious it can be swiped.
+function peekStrip(el) {
+  if (localStorage.getItem('hhbl-strip-peek') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const io = new IntersectionObserver((entries) => {
+    if (!entries[0].isIntersecting) return;
+    io.disconnect();
+    if (el.scrollWidth <= el.clientWidth + 8 || el.scrollLeft > 0) return;
+    localStorage.setItem('hhbl-strip-peek', '1');
+    setTimeout(() => {
+      el.scrollTo({ left: 70, behavior: 'smooth' });
+      setTimeout(() => el.scrollTo({ left: 0, behavior: 'smooth' }), 650);
+    }, 400);
+  }, { threshold: 0.6 });
+  io.observe(el);
 }
 
 // ---- Sunrise / sunset ----
@@ -706,18 +770,34 @@ function renderDaily(d) {
   const now = bangkokNow();
   const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const start = Math.max(0, d.daily.time.indexOf(todayIso));
-  for (let i = start; i < d.daily.time.length; i++) {
-    const row = document.createElement('div');
-    row.className = 'day-row';
+  const idx = [];
+  for (let i = start; i < d.daily.time.length; i++) idx.push(i);
+  // Week-wide temperature span, so each card's bar shows where its day sits
+  const lo = Math.min(...idx.map((i) => d.daily.temperature_2m_min[i]));
+  const hi = Math.max(...idx.map((i) => d.daily.temperature_2m_max[i]));
+  const pct = (v) => (hi > lo ? ((v - lo) / (hi - lo)) * 100 : 50);
+  for (const i of idx) {
+    const iso = d.daily.time[i];
     const code = d.daily.weather_code[i];
-    row.innerHTML = `
-      <span class="day-name">${fmtDay(d.daily.time[i], todayIso)}</span>
-      <span class="day-icon">${wxIcon(code, 1)}</span>
-      <span class="day-desc">${wmoDesc(code)}</span>
-      <span class="day-rain">💧 ${d.daily.precipitation_probability_max[i] ?? 0}% · ${(d.daily.precipitation_sum[i] ?? 0).toFixed(1)} ${t('u.mm')}</span>
-      <span class="day-temps">${Math.round(d.daily.temperature_2m_max[i])}° <span class="t-min">${Math.round(d.daily.temperature_2m_min[i])}°</span></span>`;
-    container.appendChild(row);
+    const tMin = d.daily.temperature_2m_min[i], tMax = d.daily.temperature_2m_max[i];
+    const rainP = d.daily.precipitation_probability_max[i] ?? 0;
+    const rainMm = d.daily.precipitation_sum[i] ?? 0;
+    const date = new Date(iso + 'T00:00:00');
+    const rel = fmtDay(iso, todayIso);
+    const named = rel === t('day.today') || rel === t('day.tomorrow');
+    const card = document.createElement('div');
+    card.className = `day-card${i === start ? ' is-today' : ''}`;
+    card.title = wmoDesc(code);
+    card.innerHTML = `
+      <div class="day-name">${named ? rel : date.toLocaleDateString(dateLocale(), { weekday: 'short' })}</div>
+      <div class="day-date">${date.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short' })}</div>
+      <div class="day-icon">${wxIcon(code, 1, { label: wmoDesc(code) })}</div>
+      <div class="day-temps"><b>${Math.round(tMax)}°</b><span class="t-min">${Math.round(tMin)}°</span></div>
+      <div class="day-range" aria-hidden="true"><i style="left:${pct(tMin).toFixed(1)}%;right:${(100 - pct(tMax)).toFixed(1)}%"></i></div>
+      <div class="day-rain${rainP >= 50 ? ' wet' : ''}">💧 ${rainP}%<span>${rainMm.toFixed(1)} ${t('u.mm')}</span></div>`;
+    container.appendChild(card);
   }
+  initStrip(container);
 }
 
 // Last successful load, kept so a language switch can re-render without refetching

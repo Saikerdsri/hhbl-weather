@@ -15,8 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Noto+Serif+Thai:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="style.css?v=34">
-<link rel="stylesheet" href="style-lux.css?v=15">
+<link rel="stylesheet" href="style.css?v=35">
+<link rel="stylesheet" href="style-lux.css?v=16">
 <script>window.APP_THEME = 'lux';</script>
 </head>
 <body>
@@ -223,7 +223,7 @@
     <!-- Hourly forecast -->
     <section class="card">
       <h3 class="card-title" data-i18n="hourly.title">Next 24 hours</h3>
-      <div class="hourly-scroll" id="hourly"></div>
+      <div class="hourly-scroll strip" id="hourly"></div>
       <div class="legend">
         <span data-i18n="leg.great"><i class="dot dot-great"></i>Great</span>
         <span data-i18n="leg.good"><i class="dot dot-good"></i>Good</span>
@@ -235,7 +235,7 @@
     <!-- 7 day forecast -->
     <section class="card">
       <h3 class="card-title" data-i18n="daily.title">7-day outlook</h3>
-      <div id="daily" class="daily"></div>
+      <div id="daily" class="daily strip"></div>
     </section>
 
     <footer class="footer">
@@ -316,11 +316,11 @@
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.13/hls.min.js"></script>
-<script src="i18n.js?v=8"></script>
+<script src="i18n.js?v=9"></script>
 <script src="weather-icons.js?v=1"></script>
 <script src="lane-data.js?v=2"></script>
 <script src="map.js?v=10"></script>
-<script src="app.js?v=27"></script>
+<script src="app.js?v=28"></script>
 <script src="motion.js?v=1"></script>
 <script src="nowcast.js?v=4"></script>
 <script src="share.js?v=5"></script>

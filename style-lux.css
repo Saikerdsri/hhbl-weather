@@ -241,9 +241,18 @@ h1 {
 .hour-rain { color: #7fb3d9; }
 
 /* ---- Daily ---- */
-.day-row { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+.day-card {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+.day-card.is-today { border-color: rgba(201, 169, 98, 0.45); background: rgba(201, 169, 98, 0.05); }
+.day-card:hover { transform: translateY(-3px); background: rgba(201, 169, 98, 0.07); }
 .day-rain { color: #7fb3d9; }
-.day-temps { color: var(--gold-bright); }
+.day-rain.wet { color: #9fd0ff; }
+.day-temps b { color: var(--gold-bright); }
+.day-range i { background: linear-gradient(90deg, var(--gold), #e0703a); }
+.strip-btn { background: rgba(11, 14, 19, 0.85); color: var(--gold-bright); border-color: rgba(201, 169, 98, 0.35); backdrop-filter: blur(8px); }
 
 /* ---- Map ---- */
 .map-wrap { border: 1px solid var(--border); }
