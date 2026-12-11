@@ -234,7 +234,7 @@ async function buildShareImage() {
   const lines = [];
   const rainBox = document.getElementById('rain-eta');
   if (rainBox && !rainBox.classList.contains('hidden')) {
-    lines.push({ icon: shText('rain-eta-icon'), text: shText('rain-eta-title') });
+    lines.push({ icon: document.getElementById('rain-eta-icon').dataset.emoji || '🌧️', text: shText('rain-eta-title') });
   }
   const win = document.querySelector('#ride-windows .window-row');
   if (win) {

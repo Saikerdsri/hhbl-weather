@@ -355,8 +355,14 @@ function fmtDay(iso, todayIso) {
 
 function renderCurrent(d) {
   const c = d.current;
-  document.getElementById('current-icon').textContent = wmoIcon(c.weather_code, c.is_day);
-  document.getElementById('current-icon').classList.toggle('icon-fog', isFog(c.weather_code));
+  // Animated SVG icon (weather-icons.js); only redrawn when the weather changes,
+  // so a refresh or language switch doesn't restart the animation
+  const iconEl = document.getElementById('current-icon');
+  const kind = wxKind(c.weather_code, c.is_day);
+  if (iconEl.dataset.kind !== kind) {
+    iconEl.innerHTML = wxKindIcon(kind, { live: true });
+    iconEl.dataset.kind = kind;
+  }
   document.getElementById('current-temp').textContent = `${Math.round(c.temperature_2m)}°C`;
   document.getElementById('current-desc').textContent = wmoDesc(c.weather_code);
   document.getElementById('current-feels').textContent = t('cur.feels', { t: Math.round(c.apparent_temperature) });
@@ -557,7 +563,7 @@ function renderHourly(d, nowIdx) {
       : t('h.closed');
     cell.innerHTML = `
       <div class="hour-time">${i === nowIdx ? t('h.now') : fmtHour(h.time)}</div>
-      <div class="hour-icon${isFog(h.code) ? ' icon-fog' : ''}">${wmoIcon(h.code, h.isDay)}</div>
+      <div class="hour-icon">${wxIcon(h.code, h.isDay, { live: i === nowIdx, label: wmoDesc(h.code) })}</div>
       <div class="hour-temp">${Math.round(h.temp)}°</div>
       <div class="hour-rain">${h.precipProb > 0 ? h.precipProb + '%' : '&nbsp;'}</div>`;
     container.appendChild(cell);
@@ -706,7 +712,7 @@ function renderDaily(d) {
     const code = d.daily.weather_code[i];
     row.innerHTML = `
       <span class="day-name">${fmtDay(d.daily.time[i], todayIso)}</span>
-      <span class="day-icon${isFog(code) ? ' icon-fog' : ''}">${wmoIcon(code, 1)}</span>
+      <span class="day-icon">${wxIcon(code, 1)}</span>
       <span class="day-desc">${wmoDesc(code)}</span>
       <span class="day-rain">💧 ${d.daily.precipitation_probability_max[i] ?? 0}% · ${(d.daily.precipitation_sum[i] ?? 0).toFixed(1)} ${t('u.mm')}</span>
       <span class="day-temps">${Math.round(d.daily.temperature_2m_max[i])}° <span class="t-min">${Math.round(d.daily.temperature_2m_min[i])}°</span></span>`;

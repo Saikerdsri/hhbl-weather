@@ -219,6 +219,16 @@ function ncSetText(id, s) {
   if (el.textContent !== s) el.textContent = s;
 }
 
+// Animated SVG icon (weather-icons.js); redrawn only when it changes. The emoji
+// copy in data-emoji is what the share image prints.
+function ncSetIcon(kind) {
+  const el = document.getElementById('rain-eta-icon');
+  if (el.dataset.kind === kind) return;
+  el.innerHTML = wxKindIcon(kind, { live: true });
+  el.dataset.kind = kind;
+  el.dataset.emoji = wxEmoji(kind);
+}
+
 function renderNowcast() {
   const box = document.getElementById('rain-eta');
   if (!box) return;
@@ -270,8 +280,14 @@ function renderNowcast() {
   }
 
   box.className = `rain-eta card nc-${state}`;
-  ncSetText('rain-eta-icon',
-    { now: '🌧️', incoming: '🌧️', forecast: '🌦️', near: '🌤️', clear: '☀️' }[state]);
+  const isDay = !(typeof lastLoad !== 'undefined' && lastLoad && lastLoad.data.current.is_day === 0);
+  ncSetIcon({
+    now: radarFresh && radar.heavyNow ? 'heavy-rain' : 'rain',
+    incoming: 'rain',
+    forecast: isDay ? 'sun-shower' : 'drizzle',
+    near: isDay ? 'sun-cloud' : 'moon-cloud',
+    clear: isDay ? 'sun' : 'moon',
+  }[state]);
   ncSetText('rain-eta-title', title);
   ncSetText('rain-eta-detail', detail);
   const src = radarFresh

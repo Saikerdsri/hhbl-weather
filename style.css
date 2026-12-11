@@ -822,3 +822,44 @@ html[lang="th"] .wind-readout span:first-child { font-size: 0.74rem; }
   .day-row { grid-template-columns: 74px 36px 1fr 84px; }
   .day-desc { display: none; }
 }
+
+/* ---- Weather icons (weather-icons.js) ---- */
+.wi { width: 1em; height: 1em; display: inline-block; vertical-align: middle; overflow: visible; }
+.current-icon, .hour-icon, .day-icon, .rain-eta-icon { line-height: 1; }
+.current-icon .wi { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35)); }
+/* the drawings leave more margin than emoji did, so scale them up to match */
+.current-icon .wi { width: 1.25em; height: 1.25em; }
+.hour-icon .wi, .day-icon .wi { width: 1.3em; height: 1.3em; }
+.rain-eta-icon .wi { width: 1.2em; height: 1.2em; }
+/* "live" icons move gently; the hourly strip and 7-day list stay still */
+.wi-live .wi-rays { transform-box: fill-box; transform-origin: center; animation: wi-spin 36s linear infinite; }
+.wi-live .wi-glow { transform-box: fill-box; transform-origin: center; animation: wi-pulse 4s ease-in-out infinite; }
+.wi-live .wi-cloud { animation: wi-drift 6s ease-in-out infinite alternate; }
+.wi-live .wi-cloud-back { animation-duration: 8s; animation-direction: alternate-reverse; }
+.wi-live .wi-drop { animation: wi-fall 1.1s linear infinite; }
+.wi-live .wi-flake { animation: wi-snow 2.6s linear infinite; }
+.wi-live .wi-bolt { animation: wi-flash 4.2s linear infinite; }
+.wi-live .wi-star { transform-box: fill-box; transform-origin: center; animation: wi-twinkle 3s ease-in-out infinite; }
+.wi-live .wi-fogline { animation: wi-fog 5s ease-in-out infinite alternate; }
+@keyframes wi-spin { to { transform: rotate(360deg); } }
+@keyframes wi-pulse { 50% { transform: scale(1.18); opacity: 0.36; } }
+@keyframes wi-drift { from { transform: translateX(-1.6px); } to { transform: translateX(1.6px); } }
+@keyframes wi-fall {
+  0% { transform: translateY(-5px); opacity: 0; }
+  20%, 75% { opacity: 1; }
+  100% { transform: translate(-1.5px, 7px); opacity: 0; }
+}
+@keyframes wi-snow {
+  0% { transform: translateY(-4px); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(1.5px, 9px); opacity: 0; }
+}
+@keyframes wi-flash {
+  0%, 82%, 100% { opacity: 0.6; }
+  84%, 90% { opacity: 1; }
+  87% { opacity: 0.65; }
+  94% { opacity: 0.6; }
+}
+@keyframes wi-twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes wi-fog { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) { .wi-live * { animation: none !important; } }
