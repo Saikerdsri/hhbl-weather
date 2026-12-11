@@ -622,6 +622,24 @@ function laneWindSummary() {
   return parts.join(' ');
 }
 
+// For the headline: the loop side with the most tailwind and the most headwind,
+// for a given wind (works before the map is drawn). Sides: north/east/south/west.
+function laneWindSides(speed, dirFrom) {
+  if (!laneRing && typeof LANE_DATA !== 'undefined') laneRing = buildLaneRing(LANE_DATA.blue || []);
+  if (!laneRing || speed == null) return null;
+  if (speed < 8) return { calm: true };
+  const SIDES4 = ['north', 'east', 'south', 'west'];
+  const sum = [0, 0, 0, 0], len = [0, 0, 0, 0];
+  for (const p of laneRing.pieces) {
+    const s = Math.round(((p.heading + 90) % 360) / 90) % 4; // same rule as laneWindSummary
+    sum[s] += speed * Math.cos((dirFrom - p.heading) * Math.PI / 180) * p.len;
+    len[s] += p.len;
+  }
+  const avg = sum.map((v, i) => (len[i] ? v / len[i] : 0));
+  const tail = avg.indexOf(Math.min(...avg)), head = avg.indexOf(Math.max(...avg));
+  return { tail: SIDES4[tail], head: SIDES4[head], strong: avg[head] >= 18 };
+}
+
 const COMPASS_PTS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
 function compassName(deg) { return COMPASS_PTS[Math.round(deg / 22.5) % 16]; }
 

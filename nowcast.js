@@ -25,6 +25,7 @@ const NC_SAMPLE_CAP = 3000;                      // rain pixels used for motion 
 let ncRadar = null;        // last radar analysis (null = not loaded / unavailable)
 let ncRadarAt = 0;         // when it was fetched (ms)
 let ncRadarFailed = false;
+let ncSummary = null;      // { state, at } for the headline in app.js (rain wording stays consistent)
 
 function ncLoadTile(host, frame, tx, ty) {
   return new Promise((resolve) => {
@@ -277,6 +278,13 @@ function renderNowcast() {
     state = 'clear';
     title = t('nc.clear');
     detail = radarFresh ? t('nc.clearRadar') : t('nc.noRadar');
+  }
+
+  const at = state === 'forecast' && model ? model.start : null;
+  const changed = !ncSummary || ncSummary.state !== state || ncSummary.at !== at;
+  ncSummary = { state, at };
+  if (changed && typeof lastLoad !== 'undefined' && lastLoad && typeof renderVerdict === 'function') {
+    renderVerdict(lastLoad.data, lastLoad.nowIdx);
   }
 
   box.className = `rain-eta card nc-${state}`;

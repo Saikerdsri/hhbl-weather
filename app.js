@@ -277,10 +277,108 @@ function scoreBand(score) {
 
 function bandLabel(band) { return t(`band.${band}`); }
 
-function verdictCopy(band, h) {
+// Time of day for the headline wording
+function dayPart(hour) {
+  return hour < 11 ? 'morning' : hour < 15 ? 'midday' : hour < 18 ? 'afternoon' : 'evening';
+}
+
+function verdictCopy(band, h, d, nowIdx) {
   const emoji = { great: '🚴', good: '👍', fair: '🤔', poor: '⛔' }[band];
-  const detail = band === 'fair' || band === 'poor' ? (reasonText(h) || t(`v.${band}.detail`)) : t(`v.${band}.detail`);
-  return [emoji, t(`v.${band}.title`), detail];
+  if (band === 'fair' || band === 'poor') {
+    const why = reasonText(h) || t(`v.${band}.detail`);
+    const better = betterLater(d, nowIdx);
+    return [emoji, t(`v.${band}.title`), better ? `${why}${LANG === 'th' ? ' · ' : ' '}${better}` : why];
+  }
+  const hour = bangkokNow().getHours();
+  const tip = rideTip(d, nowIdx, h);
+  return [emoji, t(`v.${band}.${dayPart(hour)}`), tip || t(`v.${band}.detail`)];
+}
+
+// A short, friendly line from what matters most right now — e.g.
+// "Dry until 17:00. Tailwind on the west side." Collects facts with a priority
+// and shows the top two. Rain wording follows the radar strip (nowcast.js) so
+// the two never disagree.
+function rideTip(d, nowIdx, h) {
+  const facts = []; // [priority, text] — lower = more important
+  const add = (p, s) => facts.push([p, s]);
+  const nc = typeof ncSummary !== 'undefined' ? ncSummary : null;
+  const hourNow = bangkokNow().getHours();
+
+  // 1. Rain timing
+  if (nc && (nc.state === 'incoming' || nc.state === 'now')) {
+    add(0, t('f.radarSoon'));
+  } else if (nc && nc.state === 'forecast' && nc.at) {
+    add(0, t('f.showersFrom', { time: fmtClock(nc.at) }));
+  } else {
+    let rainAt = null;
+    for (let i = nowIdx + 1; i < d.hourly.time.length; i++) {
+      const x = hourData(d, i);
+      const hr = parseInt(x.time.slice(11, 13), 10);
+      if (hr === 0 || hr >= TRACK_CLOSE) break; // only the rest of today's session
+      if (x.precipProb >= 50 && (x.precip >= 0.3 || x.code >= 80)) { rainAt = x.time; break; }
+    }
+    // Rain within ~4 h matters most; a long dry spell is nice but less urgent
+    const soon = rainAt && bkkMs(rainAt) - Date.now() < 4 * 3600000;
+    if (rainAt) add(soon ? 0 : 5, t('f.dryUntil', { time: fmtHour(rainAt) }));
+    else if (hourNow < TRACK_CLOSE - 1) add(5, t('f.dryClose'));
+  }
+  // Damp tarmac
+  if ((h.wetness || 0) > 0.1) add(1, t('f.damp'));
+  // Sunset coming up
+  const set = sunEvents(d).find((e) => e.kind === 'set' && e.at > Date.now());
+  if (set && set.at - Date.now() < 90 * 60000) add(2, t('f.sunset', { time: fmtClock(set.at) }));
+  // Heat / cool
+  if (h.feels >= 35) add(3, t('f.hot'));
+  else if (h.feels <= 28) add(6, t('f.cool'));
+  // Wind around the loop
+  const lw = typeof laneWindSides === 'function'
+    ? laneWindSides(d.current.wind_speed_10m, d.current.wind_direction_10m) : null;
+  if (lw) {
+    if (lw.calm) add(7, t('f.calm'));
+    else if (lw.strong) add(2, t('f.headStrong', { side: t(`side.${lw.head}`) }));
+    else add(4, t('f.tail', { side: t(`side.${lw.tail}`) }));
+  }
+
+  const pick = facts.sort((a, b) => a[0] - b[0]).slice(0, 2).map((f) => f[1]);
+  if (!pick.length) return '';
+  if (LANG === 'th') return pick.join(' · ');
+  return pick.map((s) => s.charAt(0).toUpperCase() + s.slice(1) + '.').join(' ');
+}
+
+// Fair/poor now: the next hour today that scores good or better, if any
+function betterLater(d, nowIdx) {
+  for (let i = nowIdx + 1; i < d.hourly.time.length; i++) {
+    const x = hourData(d, i);
+    const hr = parseInt(x.time.slice(11, 13), 10);
+    if (hr === 0 || hr >= TRACK_CLOSE) break;
+    if (rideScore(x) >= 55) return t('f.betterAt', { time: fmtHour(x.time) });
+  }
+  return '';
+}
+
+// Track closed: preview the next opening (06:00–09:00) instead of a flat "closed"
+function nextMorningTip(d, nowIdx) {
+  const hourNow = bangkokNow().getHours();
+  const scores = [], feels = [], rain = [];
+  let started = false;
+  for (let i = nowIdx; i < d.hourly.time.length; i++) {
+    const x = hourData(d, i);
+    const hr = parseInt(x.time.slice(11, 13), 10);
+    if (hr >= TRACK_OPEN && hr < TRACK_OPEN + 3) {
+      started = true;
+      scores.push(rideScore(x)); feels.push(x.feels); rain.push(x.precipProb);
+    } else if (started) break;
+  }
+  if (!scores.length) return '';
+  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+  const band = scoreBand(avg);
+  return t('v.closed.next', {
+    when: t(hourNow < TRACK_OPEN ? 'when.thisMorning' : 'when.tomorrowMorning'),
+    range: `${String(TRACK_OPEN).padStart(2, '0')}:00–${String(TRACK_OPEN + 3).padStart(2, '0')}:00`,
+    band: LANG === 'en' ? bandLabel(band).toLowerCase() : bandLabel(band),
+    feels: Math.round(Math.max(...feels)),
+    rain: Math.max(...rain),
+  });
 }
 
 function reasonText(h) {
@@ -531,12 +629,12 @@ function renderVerdict(d, nowIdx) {
   if (hour < TRACK_OPEN || hour >= TRACK_CLOSE) {
     el.className = 'verdict v-closed';
     document.getElementById('verdict-emoji').textContent = '🌙';
-    document.getElementById('verdict-title').textContent = t('v.closed.title');
-    document.getElementById('verdict-detail').textContent = t('v.closed.detail', {
-      open: `${String(TRACK_OPEN).padStart(2, '0')}:00`, close: `${TRACK_CLOSE}:00`,
-    });
+    const open = `${String(TRACK_OPEN).padStart(2, '0')}:00`;
+    document.getElementById('verdict-title').textContent = t('v.closed.title', { open });
+    document.getElementById('verdict-detail').textContent = nextMorningTip(d, nowIdx) ||
+      t('v.closed.detail', { open, close: `${TRACK_CLOSE}:00` });
   } else {
-    const [emoji, title, detail] = verdictCopy(band, h);
+    const [emoji, title, detail] = verdictCopy(band, h, d, nowIdx);
     el.className = `verdict v-${band}`;
     document.getElementById('verdict-emoji').textContent = emoji;
     document.getElementById('verdict-title').textContent = title;
