@@ -63,10 +63,19 @@ h1 { font-size: 1.45rem; font-weight: 800; letter-spacing: -0.02em; }
   width: 36px; height: 36px;
   font-size: 1.1rem;
   cursor: pointer;
-  transition: transform 0.3s;
+  transition: border-color 0.2s, background 0.2s;
 }
-#refresh-btn:hover { transform: rotate(90deg); }
-#refresh-btn.spinning { animation: spin 0.9s linear infinite; cursor: progress; }
+#refresh-btn:hover { border-color: var(--accent); }
+/* The box stays still; only the arrow turns */
+#refresh-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0; position: relative; }
+#refresh-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.rf-arrow { transition: transform 0.35s ease, opacity 0.2s; }
+.rf-check { position: absolute; opacity: 0; transform: scale(0.6); transition: opacity 0.2s, transform 0.25s ease; }
+@media (hover: hover) { #refresh-btn:hover .rf-arrow { transform: rotate(60deg); } }
+#refresh-btn.spinning { cursor: progress; }
+#refresh-btn.spinning .rf-arrow { animation: spin 0.9s linear infinite; }
+#refresh-btn.done .rf-arrow { opacity: 0; }
+#refresh-btn.done .rf-check { opacity: 1; transform: scale(1); }
 #last-updated.stale { color: var(--fair); }
 
 /* Language switch (EN / ไทย) */
@@ -925,5 +934,5 @@ html[lang="th"] .wind-readout span:first-child { font-size: 0.74rem; }
 @media (prefers-reduced-motion: reduce) {
   .sk-b { animation: none; }
   #content.reveal { animation: none; }
-  #refresh-btn.spinning { animation: none; opacity: 0.6; }
+  #refresh-btn.spinning .rf-arrow { animation: none; opacity: 0.5; }
 }

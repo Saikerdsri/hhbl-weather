@@ -753,6 +753,7 @@ async function loadWeather() {
   const refreshing = !!lastLoad;
   if (refreshing) {
     if (refreshBtn.classList.contains('spinning')) return; // already updating
+    refreshBtn.classList.remove('done');
     refreshBtn.classList.add('spinning');
     refreshBtn.setAttribute('aria-busy', 'true');
   } else {
@@ -778,6 +779,10 @@ async function loadWeather() {
 
     lastLoad = { data, nowIdx, at: new Date() };
     renderAll();
+    if (refreshing) { // quick ✓ so a quiet refresh still shows it worked
+      refreshBtn.classList.add('done');
+      setTimeout(() => refreshBtn.classList.remove('done'), 1400);
+    }
 
     loading.classList.add('hidden');
     if (content.classList.contains('hidden')) {
