@@ -134,7 +134,8 @@ async function buildShareImage() {
   const band = (verdictEl.className.match(/v-(\w+)/) || [])[1] || 'fair';
   const title = shText('verdict-title');
   const detail = shText('verdict-detail');
-  const score = shText('score-value');
+  // final score (the ring may still be counting up on screen)
+  const score = document.getElementById('score-value').dataset.score || shText('score-value');
 
   const textW = inner - 64 * 2;
   ctx.font = `700 64px ${SH.serif}`;
@@ -287,7 +288,7 @@ function shareFile() {
   return new File([shareBlob], `hhbl-sky-lane-${day}.png`, { type: 'image/png' });
 }
 function shareMessage() {
-  return t('share.text', { title: shText('verdict-title'), score: shText('score-value'), url: SHARE_URL });
+  return t('share.text', { title: shText('verdict-title'), score: document.getElementById('score-value').dataset.score || shText('score-value'), url: SHARE_URL });
 }
 
 async function openShare() {

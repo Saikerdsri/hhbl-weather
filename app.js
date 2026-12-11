@@ -13,7 +13,7 @@ const TRACK_CLOSE = 21; // 21:00 (last entry earlier, lights on the lit loop)
 
 const API_URL =
   `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}` +
-  `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day` +
+  `&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,uv_index,is_day,cloud_cover` +
   `&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,rain,weather_code,wind_speed_10m,wind_gusts_10m,uv_index,is_day,et0_fao_evapotranspiration` +
   `&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,wind_speed_10m_max,sunrise,sunset` +
   `&minutely_15=precipitation,precipitation_probability&forecast_minutely_15=16` + // rain countdown (nowcast.js)
@@ -536,7 +536,9 @@ function renderVerdict(d, nowIdx) {
     document.getElementById('verdict-title').textContent = title;
     document.getElementById('verdict-detail').textContent = detail;
   }
-  document.getElementById('score-value').textContent = score;
+  // motion.js fills the ring and counts the number up; plain text if it's missing
+  if (typeof motionScore === 'function') motionScore(score);
+  else document.getElementById('score-value').textContent = score;
 }
 
 function renderHourly(d, nowIdx) {
@@ -727,6 +729,7 @@ function renderAll() {
   renderRideWindows(data, nowIdx);
   renderDaily(data);
   if (typeof renderNowcast === 'function') renderNowcast();
+  if (typeof updateSky === 'function') updateSky();
   document.getElementById('last-updated').textContent =
     t('status.updated', { time: at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) });
 }
