@@ -863,3 +863,26 @@ html[lang="th"] .wind-readout span:first-child { font-size: 0.74rem; }
 @keyframes wi-twinkle { 0%, 100% { opacity: 0.35; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.1); } }
 @keyframes wi-fog { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
 @media (prefers-reduced-motion: reduce) { .wi-live * { animation: none !important; } }
+
+/* ---- Map: two-finger hint, back-to-track button, flowing loop dashes ---- */
+.map-hint {
+  position: absolute; left: 50%; top: 180px; transform: translate(-50%, calc(-50% + 6px)); /* middle of the map on phones (map is 360px tall there) */
+  z-index: 700; pointer-events: none;
+  padding: 8px 14px; border-radius: 999px;
+  background: rgba(11, 14, 19, 0.82); color: #f3e3b8;
+  border: 1px solid rgba(201, 169, 98, 0.35);
+  font-size: 0.8rem; font-weight: 600; white-space: nowrap;
+  opacity: 0; transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.map-hint.show { opacity: 1; transform: translate(-50%, -50%); }
+.map-recenter a { display: flex !important; align-items: center; justify-content: center; }
+.map-recenter svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.map-recenter svg .dot { fill: currentColor; stroke: none; }
+.lw-flow { animation: lw-flow 1.2s linear infinite; }
+.lw-flow-1 { animation-duration: 3.2s; }
+.lw-flow-2 { animation-duration: 2s; }
+.lw-flow-3 { animation-duration: 1.2s; }
+.lw-flow-4 { animation-duration: 0.75s; }
+.lw-flow-5 { animation-duration: 0.45s; }
+@keyframes lw-flow { to { stroke-dashoffset: -16; } }
+@media (prefers-reduced-motion: reduce) { .lw-flow { animation: none; } }

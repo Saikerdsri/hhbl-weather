@@ -33,10 +33,22 @@ function isDarkTheme() {
   return window.APP_THEME === 'lux' || window.matchMedia('(prefers-color-scheme: dark)').matches;
 }
 
+// Phones and tablets: one finger scrolls the page, two fingers move/zoom the map,
+// so swiping past the map doesn't drag the track out of view. With dragging off,
+// Leaflet's CSS gives the map touch-action: pan-x pan-y (the browser scrolls),
+// and its pinch handler still pans and zooms with two fingers.
+const MAP_TOUCH_FIRST = matchMedia('(pointer: coarse)').matches;
+const MAP_HOME_ZOOM = 12;
+
 function initMap() {
   if (map) return;
   const dark = isDarkTheme();
-  map = L.map('map', { center: MAP_CENTER, zoom: 12, scrollWheelZoom: false, maxZoom: 18 });
+  map = L.map('map', {
+    center: MAP_CENTER, zoom: MAP_HOME_ZOOM, scrollWheelZoom: false, maxZoom: 18,
+    dragging: !MAP_TOUCH_FIRST,
+  });
+  addRecenterControl();
+  if (MAP_TOUCH_FIRST) initTwoFingerHint();
 
   // Keyless basemap: OpenStreetMap in its own pane, darkened via CSS filter so
   // the radar overlay keeps its true colors. Full zoom detail, no API key.
@@ -68,6 +80,56 @@ function initMap() {
 
   initRadar();
   initWindCanvas();
+}
+
+// "Back to the track" button under the zoom buttons
+function addRecenterControl() {
+  const Recenter = L.Control.extend({
+    options: { position: 'topleft' },
+    onAdd() {
+      const bar = L.DomUtil.create('div', 'leaflet-bar map-recenter');
+      const a = L.DomUtil.create('a', '', bar);
+      a.href = '#';
+      a.setAttribute('role', 'button');
+      a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.2" class="dot"/><path d="M12 2.5v3.5M12 18v3.5M2.5 12H6M18 12h3.5"/></svg>';
+      const label = () => { a.title = t('map.recenter'); a.setAttribute('aria-label', t('map.recenter')); };
+      label();
+      document.addEventListener('langchange', label);
+      L.DomEvent.disableClickPropagation(bar);
+      L.DomEvent.on(a, 'click', (e) => {
+        L.DomEvent.preventDefault(e);
+        map.flyTo(MAP_CENTER, MAP_HOME_ZOOM, { duration: 0.8 });
+      });
+      return bar;
+    },
+  });
+  new Recenter().addTo(map);
+}
+
+// One-finger sideways swipe on the map (trying to pan) -> brief "use two fingers" hint.
+// Vertical swipes are page scrolling, so they stay quiet.
+function initTwoFingerHint() {
+  const el = document.getElementById('map');
+  const hint = document.getElementById('map-hint');
+  if (!hint) return;
+  let start = null, hideTimer = 0, lastShown = 0;
+  el.addEventListener('touchstart', (e) => {
+    start = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+    if (e.touches.length > 1) hint.classList.remove('show');
+  }, { passive: true });
+  el.addEventListener('touchmove', (e) => {
+    if (!start || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - start.x, dy = e.touches[0].clientY - start.y;
+    if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    start = null;
+    const now = Date.now();
+    if (now - lastShown < 4000) return;
+    lastShown = now;
+    hint.classList.add('show');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => hint.classList.remove('show'), 1800);
+  }, { passive: true });
+  el.addEventListener('touchend', () => { start = null; }, { passive: true });
 }
 
 // ---------- Rain radar animation (RainViewer free API) ----------
@@ -195,7 +257,15 @@ function initWindCanvas() {
     : dark ? 'rgba(180, 220, 255, 0.65)' : 'rgba(10, 70, 130, 0.55)';
   const haloColor = dark ? 'rgba(0, 20, 40, 0.5)' : 'rgba(255, 255, 255, 0.7)';
 
+  // Only animate while the map is on screen (saves battery while reading the rest)
+  let onScreen = true, running = false;
+  new IntersectionObserver((entries) => {
+    onScreen = entries[0].isIntersecting;
+    if (onScreen && !running) { running = true; requestAnimationFrame(step); }
+  }).observe(mapDiv);
+
   function step() {
+    if (!onScreen) { running = false; return; }
     const w = mapDiv.clientWidth, h = mapDiv.clientHeight;
     ctx.clearRect(0, 0, w, h);
 
@@ -236,6 +306,7 @@ function initWindCanvas() {
     }
     requestAnimationFrame(step);
   }
+  running = true;
   requestAnimationFrame(step);
 }
 
@@ -463,7 +534,31 @@ function renderLaneWind() {
       }).addTo(group);
     }
   });
+  // Moving dashes in the riding direction: fast where the wind is at your back,
+  // crawling into a headwind. Neighbouring pieces with the same speed are joined
+  // so the dash pattern runs continuously. (Speeds: .lw-flow-* in style.css.)
+  let run = null;
+  const flush = () => {
+    if (run && run.pts.length > 1) {
+      L.polyline(run.pts, {
+        color: '#fff4d6', weight: 2, opacity: 0.8, dashArray: '3 13', lineCap: 'round',
+        interactive: false, className: `lw-flow lw-flow-${run.cls}`,
+      }).addTo(group);
+    }
+  };
+  for (const p of laneRing.pieces) {
+    const cls = laneFlowClass(-pieceWind(p).head);
+    if (run && run.cls === cls) run.pts.push(...p.pts.slice(1));
+    else { flush(); run = { cls, pts: run ? [run.pts[run.pts.length - 1], ...p.pts.slice(1)] : p.pts.slice() }; }
+  }
+  flush();
   laneWindGroup = group.addTo(map);
+}
+
+// Along-track tailwind (km/h, negative = headwind) -> dash speed class 1 (slow) .. 5 (fast)
+function laneFlowClass(tail) {
+  if (wind.speed < LW_THRESHOLD) return 3;
+  return tail >= 9 ? 5 : tail >= LW_THRESHOLD ? 4 : tail > -LW_THRESHOLD ? 3 : tail > -9 ? 2 : 1;
 }
 
 function laneWindSummary() {
